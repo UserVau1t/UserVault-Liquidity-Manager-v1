@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 828 436" width="828" height="436" role="img" aria-label="One-sided ETH/USDC positions. USDC below $2,000 or ETH above $2,000 with Dynamic Curve and Dynamic Spot.">
+<title>One-sided ETH/USDC positions. USDC below $2,000 or ETH above $2,000 with Dynamic Curve and Dynamic Spot.</title>
+<g transform="translate(0 0)"><g font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#f3f3f4">
+<rect x=".5" y=".5" width="407" height="211" rx="12" fill="#161618" stroke="#343437"/>
+<text x="20" y="33" font-size="19" font-weight="bold">Dynamic Curve · 40%</text>
+<text x="388" y="33" text-anchor="end" fill="#699cf1">USDC only</text>
+<path d="M20 49H388 M20 112H388" stroke="#303033"/>
+<rect class="band" x="20.55" y="132.135" width="90.9" height="29.865" fill="#699cf1" opacity="0.45"/>
+<rect class="band" x="112.55" y="102.27" width="52.717" height="59.73" fill="#699cf1" opacity="0.85"/>
+<rect class="band" x="166.367" y="83.987" width="37.083" height="78.013" fill="#699cf1" opacity="1"/>
+<path d="M20 162.5H388" stroke="#929298"/>
+<path d="M204 62V162" stroke="#edeef0" stroke-dasharray="3 3"/>
+<path d="M200 54H208L204 60Z" fill="#edeef0"/>
+<text x="20" y="190" fill="#bcbcc3">$500</text>
+<text x="204" y="190" text-anchor="middle" font-weight="bold">$2,000</text>
+<text x="388" y="190" text-anchor="end" fill="#bcbcc3">$8,000</text>
+</g></g>
+<g transform="translate(420 0)"><g font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#f3f3f4">
+<rect x=".5" y=".5" width="407" height="211" rx="12" fill="#161618" stroke="#343437"/>
+<text x="20" y="33" font-size="19" font-weight="bold">Dynamic Spot</text>
+<text x="388" y="33" text-anchor="end" fill="#699cf1">USDC only</text>
+<path d="M20 49H388 M20 112H388" stroke="#303033"/>
+<rect class="band" x="20.55" y="109.741" width="182.9" height="52.259" fill="#699cf1" opacity="1"/>
+<path d="M20 162.5H388" stroke="#929298"/>
+<path d="M204 62V162" stroke="#edeef0" stroke-dasharray="3 3"/>
+<path d="M200 54H208L204 60Z" fill="#edeef0"/>
+<text x="20" y="190" fill="#bcbcc3">$500</text>
+<text x="204" y="190" text-anchor="middle" font-weight="bold">$2,000</text>
+<text x="388" y="190" text-anchor="end" fill="#bcbcc3">$8,000</text>
+</g></g>
+<g transform="translate(0 224)"><g transform="translate(0 0)"><g font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#f3f3f4">
+<rect x=".5" y=".5" width="407" height="211" rx="12" fill="#161618" stroke="#343437"/>
+<text x="20" y="33" font-size="19" font-weight="bold">Dynamic Curve · 40%</text>
+<text x="388" y="33" text-anchor="end" fill="#65cfa6">ETH only</text>
+<path d="M20 49H388 M20 112H388" stroke="#303033"/>
+<rect class="band" x="204.55" y="63" width="28.517" height="99" fill="#65cfa6" opacity="1"/>
+<rect class="band" x="234.167" y="104.014" width="23.099" height="57.986" fill="#65cfa6" opacity="0.85"/>
+<rect class="band" x="258.367" y="109.285" width="19.36" height="52.715" fill="#65cfa6" opacity="0.81"/>
+<rect class="band" x="278.827" y="114.557" width="16.623" height="47.443" fill="#65cfa6" opacity="0.77"/>
+<rect class="band" x="296.55" y="119.828" width="14.533" height="42.172" fill="#65cfa6" opacity="0.73"/>
+<rect class="band" x="312.183" y="125.1" width="12.884" height="36.9" fill="#65cfa6" opacity="0.69"/>
+<rect class="band" x="326.167" y="130.371" width="11.55" height="31.629" fill="#65cfa6" opacity="0.65"/>
+<rect class="band" x="338.818" y="135.643" width="10.449" height="26.357" fill="#65cfa6" opacity="0.61"/>
+<rect class="band" x="350.367" y="140.914" width="9.524" height="21.086" fill="#65cfa6" opacity="0.57"/>
+<rect class="band" x="360.99" y="146.186" width="8.736" height="15.814" fill="#65cfa6" opacity="0.53"/>
+<rect class="band" x="370.827" y="151.457" width="8.057" height="10.543" fill="#65cfa6" opacity="0.49"/>
+<rect class="band" x="379.984" y="156.729" width="7.466" height="5.271" fill="#65cfa6" opacity="0.45"/>
+<path d="M20 162.5H388" stroke="#929298"/>
+<path d="M204 62V162" stroke="#edeef0" stroke-dasharray="3 3"/>
+<path d="M200 54H208L204 60Z" fill="#edeef0"/>
+<text x="20" y="190" fill="#bcbcc3">$500</text>
+<text x="204" y="190" text-anchor="middle" font-weight="bold">$2,000</text>
+<text x="388" y="190" text-anchor="end" fill="#bcbcc3">$8,000</text>
+</g></g>
+<g transform="translate(420 0)"><g font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#f3f3f4">
+<rect x=".5" y=".5" width="407" height="211" rx="12" fill="#161618" stroke="#343437"/>
+<text x="20" y="33" font-size="19" font-weight="bold">Dynamic Spot</text>
+<text x="388" y="33" text-anchor="end" fill="#65cfa6">ETH only</text>
+<path d="M20 49H388 M20 112H388" stroke="#303033"/>
+<rect class="band" x="204.55" y="109.741" width="182.9" height="52.259" fill="#65cfa6" opacity="1"/>
+<path d="M20 162.5H388" stroke="#929298"/>
+<path d="M204 62V162" stroke="#edeef0" stroke-dasharray="3 3"/>
+<path d="M200 54H208L204 60Z" fill="#edeef0"/>
+<text x="20" y="190" fill="#bcbcc3">$500</text>
+<text x="204" y="190" text-anchor="middle" font-weight="bold">$2,000</text>
+<text x="388" y="190" text-anchor="end" fill="#bcbcc3">$8,000</text>
+</g></g></g>
+</svg>
