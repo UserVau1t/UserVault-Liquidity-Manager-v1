@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1002 358" width="1002" height="358" role="img" aria-label="Dynamic Curve at opening and after an inner rebalance. The center moves from $2,000 to $2,500. Outer bounds stay at $500 and $8,000.">
+<title>Dynamic Curve at opening and after an inner rebalance. The center moves from $2,000 to $2,500. Outer bounds stay at $500 and $8,000.</title>
+<g font-family="Segoe UI, Helvetica, Arial, sans-serif" style="font-variant-numeric:tabular-nums">
+<rect x="1" y="1" width="1000" height="356" fill="#17181c" rx="16" stroke="#37393f"/>
+<text x="26" y="37" text-anchor="start" font-size="20" fill="#f4f5f7" font-weight="650">At opening</text>
+<text x="501" y="37" text-anchor="middle" font-size="19" fill="#f4f5f7" font-weight="650">Center  $2,000</text>
+<text x="975" y="37" text-anchor="end" font-size="17" fill="#b6bcc5" font-weight="500">Inner  $1,600 – $2,500</text>
+<g transform="translate(24,0)"><defs>
+<linearGradient id="r00" gradientUnits="userSpaceOnUse" x1="477" x2="2" y1="0" y2="0"><stop stop-color="#6395ee"/><stop offset="1" stop-color="#2c518c"/></linearGradient>
+<linearGradient id="r01" gradientUnits="userSpaceOnUse" x1="477" x2="952" y1="0" y2="0"><stop stop-color="#6bd4a4"/><stop offset="1" stop-color="#336e56"/></linearGradient>
+</defs>
+<rect x="400.54" y="60" width="76.46" height="76" fill="url(#r00)" />
+<rect x="335" y="89.49" width="66" height="46.51" fill="url(#r00)" />
+<rect x="268" y="95.69" width="66" height="40.31" fill="url(#r00)" />
+<rect x="202" y="101.89" width="65" height="34.11" fill="url(#r00)" />
+<rect x="135" y="108.09" width="66" height="27.91" fill="url(#r00)" />
+<rect x="69" y="114.29" width="65" height="21.71" fill="url(#r00)" />
+<rect x="2" y="120.5" width="66" height="15.5" fill="url(#r00)" />
+<rect x="400.54" y="60" width="76.46" height="76" fill="#ffffff" opacity=".09"/>
+<path d="M400.54 56V136" stroke="#85b4ff" stroke-width="2"/>
+<rect x="397.04" y="53" width="7" height="10" fill="#85b4ff" rx="2"/>
+<rect x="477" y="60" width="76.46" height="76" fill="url(#r01)" />
+<rect x="553" y="91.49" width="44" height="44.51" fill="url(#r01)" />
+<rect x="598" y="96.54" width="43" height="39.46" fill="url(#r01)" />
+<rect x="642" y="101.6" width="44" height="34.4" fill="url(#r01)" />
+<rect x="687" y="106.66" width="43" height="29.34" fill="url(#r01)" />
+<rect x="731" y="111.72" width="43" height="24.28" fill="url(#r01)" />
+<rect x="775" y="116.78" width="44" height="19.22" fill="url(#r01)" />
+<rect x="820" y="121.84" width="43" height="14.16" fill="url(#r01)" />
+<rect x="864" y="126.89" width="44" height="9.11" fill="url(#r01)" />
+<rect x="909" y="131.95" width="43" height="4.05" fill="url(#r01)" />
+<rect x="477" y="60" width="76.46" height="76" fill="#ffffff" opacity=".09"/>
+<path d="M553.46 56V136" stroke="#6ae2bb" stroke-width="2"/>
+<rect x="549.96" y="53" width="7" height="10" fill="#6ae2bb" rx="2"/>
+<path d="M404.54 57H549.46" stroke="#cbd5de"/>
+<path d="M0 136H954" stroke="#77808d"/>
+<circle cx="2" cy="136" r="5" fill="#e6e9ed" stroke="#17181c"/>
+<circle cx="952" cy="136" r="5" fill="#e6e9ed" stroke="#17181c"/>
+<path d="M477 58V136" stroke="#ecf2fc" stroke-width="1.5" stroke-dasharray="3 3"/><path d="M472 59h10l-5 6Z" fill="#ecf2fc"/></g>
+<text x="26" y="161" text-anchor="start" font-size="16" fill="#b6bcc5" font-weight="500">$500</text>
+<text x="975" y="161" text-anchor="end" font-size="16" fill="#b6bcc5" font-weight="500">$8,000</text>
+<text x="488" y="161" text-anchor="end" font-size="16" fill="#85b4ff" font-weight="650">−20%</text>
+<text x="514" y="161" text-anchor="start" font-size="16" fill="#6ae2bb" font-weight="650">+25%</text>
+<text x="26" y="198" text-anchor="start" font-size="20" fill="#f4f5f7" font-weight="650">After inner rebalance</text>
+<text x="577.46" y="198" text-anchor="middle" font-size="19" fill="#f4f5f7" font-weight="650">Center  $2,500</text>
+<text x="975" y="198" text-anchor="end" font-size="17" fill="#b6bcc5" font-weight="500">Inner  $2,000 – $3,125</text>
+<g transform="translate(24,0)"><defs>
+<linearGradient id="r10" gradientUnits="userSpaceOnUse" x1="553.46" x2="2" y1="0" y2="0"><stop stop-color="#6395ee"/><stop offset="1" stop-color="#2c518c"/></linearGradient>
+<linearGradient id="r11" gradientUnits="userSpaceOnUse" x1="553.46" x2="952" y1="0" y2="0"><stop stop-color="#6bd4a4"/><stop offset="1" stop-color="#336e56"/></linearGradient>
+</defs>
+<rect x="477" y="221" width="76.46" height="76" fill="url(#r10)" />
+<rect x="419" y="253.45" width="58" height="43.55" fill="url(#r10)" />
+<rect x="359" y="257.6" width="59" height="39.4" fill="url(#r10)" />
+<rect x="300" y="261.74" width="58" height="35.26" fill="url(#r10)" />
+<rect x="240" y="265.89" width="59" height="31.11" fill="url(#r10)" />
+<rect x="181" y="270.04" width="58" height="26.96" fill="url(#r10)" />
+<rect x="121" y="274.19" width="59" height="22.81" fill="url(#r10)" />
+<rect x="62" y="278.33" width="58" height="18.67" fill="url(#r10)" />
+<rect x="2" y="282.48" width="59" height="14.52" fill="url(#r10)" />
+<rect x="477" y="221" width="76.46" height="76" fill="#ffffff" opacity=".09"/>
+<path d="M477 217V297" stroke="#85b4ff" stroke-width="2"/>
+<rect x="473.5" y="214" width="7" height="10" fill="#85b4ff" rx="2"/>
+<rect x="553.46" y="221" width="76.46" height="76" fill="url(#r11)" />
+<rect x="630" y="244.6" width="53" height="52.4" fill="url(#r11)" />
+<rect x="684" y="253.77" width="53" height="43.23" fill="url(#r11)" />
+<rect x="738" y="262.94" width="52" height="34.06" fill="url(#r11)" />
+<rect x="791" y="272.11" width="53" height="24.89" fill="url(#r11)" />
+<rect x="845" y="281.28" width="53" height="15.72" fill="url(#r11)" />
+<rect x="899" y="290.45" width="53" height="6.55" fill="url(#r11)" />
+<rect x="553.46" y="221" width="76.46" height="76" fill="#ffffff" opacity=".09"/>
+<path d="M629.92 217V297" stroke="#6ae2bb" stroke-width="2"/>
+<rect x="626.42" y="214" width="7" height="10" fill="#6ae2bb" rx="2"/>
+<path d="M481 218H625.92" stroke="#cbd5de"/>
+<path d="M0 297H954" stroke="#77808d"/>
+<circle cx="2" cy="297" r="5" fill="#e6e9ed" stroke="#17181c"/>
+<circle cx="952" cy="297" r="5" fill="#e6e9ed" stroke="#17181c"/>
+<path d="M553.46 219V297" stroke="#ecf2fc" stroke-width="1.5" stroke-dasharray="3 3"/><path d="M548.46 220h10l-5 6Z" fill="#ecf2fc"/></g>
+<text x="26" y="322" text-anchor="start" font-size="16" fill="#b6bcc5" font-weight="500">$500</text>
+<text x="975" y="322" text-anchor="end" font-size="16" fill="#b6bcc5" font-weight="500">$8,000</text>
+<text x="564.46" y="322" text-anchor="end" font-size="16" fill="#85b4ff" font-weight="650">−20%</text>
+<text x="590.46" y="322" text-anchor="start" font-size="16" fill="#6ae2bb" font-weight="650">+25%</text>
+</g>
+</svg>

@@ -1,44 +1,67 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 828 212" width="828" height="212" role="img" aria-label="ETH/USDC with both tokens. Dynamic Curve steps and Dynamic Spot bands at $2,000 per ETH.">
-<title>ETH/USDC with both tokens. Dynamic Curve steps and Dynamic Spot bands at $2,000 per ETH.</title>
-<g transform="translate(0 0)"><g font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#f3f3f4">
-<rect x=".5" y=".5" width="407" height="211" rx="12" fill="#161618" stroke="#343437"/>
-<text x="20" y="33" font-size="19" font-weight="bold">Dynamic Curve · 40%</text>
-<text x="333" y="33" text-anchor="end" fill="#699cf1">USDC</text><text x="388" y="33" text-anchor="end" fill="#65cfa6">ETH</text>
-<path d="M20 49H388 M20 112H388" stroke="#303033"/>
-<rect class="band" x="20.55" y="132.135" width="90.9" height="29.865" fill="#699cf1" opacity="0.45"/>
-<rect class="band" x="112.55" y="102.27" width="52.717" height="59.73" fill="#699cf1" opacity="0.85"/>
-<rect class="band" x="166.367" y="83.987" width="37.083" height="78.013" fill="#699cf1" opacity="1"/>
-<rect class="band" x="204.55" y="63" width="28.517" height="99" fill="#65cfa6" opacity="1"/>
-<rect class="band" x="234.167" y="104.014" width="23.099" height="57.986" fill="#65cfa6" opacity="0.85"/>
-<rect class="band" x="258.367" y="109.285" width="19.36" height="52.715" fill="#65cfa6" opacity="0.81"/>
-<rect class="band" x="278.827" y="114.557" width="16.623" height="47.443" fill="#65cfa6" opacity="0.77"/>
-<rect class="band" x="296.55" y="119.828" width="14.533" height="42.172" fill="#65cfa6" opacity="0.73"/>
-<rect class="band" x="312.183" y="125.1" width="12.884" height="36.9" fill="#65cfa6" opacity="0.69"/>
-<rect class="band" x="326.167" y="130.371" width="11.55" height="31.629" fill="#65cfa6" opacity="0.65"/>
-<rect class="band" x="338.818" y="135.643" width="10.449" height="26.357" fill="#65cfa6" opacity="0.61"/>
-<rect class="band" x="350.367" y="140.914" width="9.524" height="21.086" fill="#65cfa6" opacity="0.57"/>
-<rect class="band" x="360.99" y="146.186" width="8.736" height="15.814" fill="#65cfa6" opacity="0.53"/>
-<rect class="band" x="370.827" y="151.457" width="8.057" height="10.543" fill="#65cfa6" opacity="0.49"/>
-<rect class="band" x="379.984" y="156.729" width="7.466" height="5.271" fill="#65cfa6" opacity="0.45"/>
-<path d="M20 162.5H388" stroke="#929298"/>
-<path d="M204 62V162" stroke="#edeef0" stroke-dasharray="3 3"/>
-<path d="M200 54H208L204 60Z" fill="#edeef0"/>
-<text x="20" y="190" fill="#bcbcc3">$500</text>
-<text x="204" y="190" text-anchor="middle" font-weight="bold">$2,000</text>
-<text x="388" y="190" text-anchor="end" fill="#bcbcc3">$8,000</text>
-</g></g>
-<g transform="translate(420 0)"><g font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#f3f3f4">
-<rect x=".5" y=".5" width="407" height="211" rx="12" fill="#161618" stroke="#343437"/>
-<text x="20" y="33" font-size="19" font-weight="bold">Dynamic Spot</text>
-<text x="333" y="33" text-anchor="end" fill="#699cf1">USDC</text><text x="388" y="33" text-anchor="end" fill="#65cfa6">ETH</text>
-<path d="M20 49H388 M20 112H388" stroke="#303033"/>
-<rect class="band" x="20.55" y="109.741" width="182.9" height="52.259" fill="#699cf1" opacity="1"/>
-<rect class="band" x="204.55" y="109.741" width="182.9" height="52.259" fill="#65cfa6" opacity="1"/>
-<path d="M20 162.5H388" stroke="#929298"/>
-<path d="M204 62V162" stroke="#edeef0" stroke-dasharray="3 3"/>
-<path d="M200 54H208L204 60Z" fill="#edeef0"/>
-<text x="20" y="190" fill="#bcbcc3">$500</text>
-<text x="204" y="190" text-anchor="middle" font-weight="bold">$2,000</text>
-<text x="388" y="190" text-anchor="end" fill="#bcbcc3">$8,000</text>
-</g></g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1002 264" width="1002" height="264" role="img" aria-label="ETH/USDC at $2,000. Dynamic Curve concentrates both tokens near the price. Dynamic Spot has one continuous band on each side.">
+<title>ETH/USDC at $2,000. Dynamic Curve concentrates both tokens near the price. Dynamic Spot has one continuous band on each side.</title>
+<g font-family="Segoe UI, Helvetica, Arial, sans-serif" style="font-variant-numeric:tabular-nums">
+<g><rect x="1" y="1" width="492" height="262" fill="#17181c" rx="16" stroke="#37393f"/>
+<text x="24" y="38" text-anchor="start" font-size="22" fill="#f4f5f7" font-weight="700">Dynamic Curve</text>
+<text x="470" y="37" text-anchor="end" font-size="16" fill="#b6bcc5" font-weight="500">40% concentration</text>
+<path d="M24 56H470" stroke="#35373d"/>
+<text x="24" y="85" text-anchor="start" font-size="17" fill="#85b4ff" font-weight="600">1,000 USDC</text>
+<text x="470" y="85" text-anchor="end" font-size="17" fill="#6ae2bb" font-weight="600">0.5 ETH</text>
+<text x="247" y="85" text-anchor="middle" font-size="18" fill="#f4f5f7" font-weight="700">$2,000</text>
+<g transform="translate(24,0)"><defs>
+<linearGradient id="dc0" gradientUnits="userSpaceOnUse" x1="223" x2="2" y1="0" y2="0"><stop stop-color="#6395ee"/><stop offset="1" stop-color="#2c518c"/></linearGradient>
+<linearGradient id="dc1" gradientUnits="userSpaceOnUse" x1="223" x2="444" y1="0" y2="0"><stop stop-color="#6bd4a4"/><stop offset="1" stop-color="#336e56"/></linearGradient>
+</defs>
+<rect x="187.43" y="109" width="35.57" height="102" fill="url(#dc0)" />
+<rect x="157" y="148.57" width="30" height="62.43" fill="url(#dc0)" />
+<rect x="126" y="156.9" width="30" height="54.1" fill="url(#dc0)" />
+<rect x="95" y="165.22" width="30" height="45.78" fill="url(#dc0)" />
+<rect x="64" y="173.54" width="30" height="37.46" fill="url(#dc0)" />
+<rect x="33" y="181.87" width="30" height="29.13" fill="url(#dc0)" />
+<rect x="2" y="190.19" width="30" height="20.81" fill="url(#dc0)" />
+<rect x="187.43" y="109" width="35.57" height="102" fill="#ffffff" opacity=".09"/>
+<path d="M187.43 105V211" stroke="#85b4ff" stroke-width="2"/>
+<rect x="183.93" y="102" width="7" height="10" fill="#85b4ff" rx="2"/>
+<rect x="223" y="109" width="35.57" height="102" fill="url(#dc1)" />
+<rect x="259" y="151.26" width="19" height="59.74" fill="url(#dc1)" />
+<rect x="279" y="158.05" width="20" height="52.95" fill="url(#dc1)" />
+<rect x="300" y="164.83" width="20" height="46.17" fill="url(#dc1)" />
+<rect x="321" y="171.62" width="19" height="39.38" fill="url(#dc1)" />
+<rect x="341" y="178.41" width="20" height="32.59" fill="url(#dc1)" />
+<rect x="362" y="185.2" width="20" height="25.8" fill="url(#dc1)" />
+<rect x="383" y="191.99" width="20" height="19.01" fill="url(#dc1)" />
+<rect x="404" y="198.78" width="19" height="12.22" fill="url(#dc1)" />
+<rect x="424" y="205.57" width="20" height="5.43" fill="url(#dc1)" />
+<rect x="223" y="109" width="35.57" height="102" fill="#ffffff" opacity=".09"/>
+<path d="M258.57 105V211" stroke="#6ae2bb" stroke-width="2"/>
+<rect x="255.07" y="102" width="7" height="10" fill="#6ae2bb" rx="2"/>
+<path d="M191.43 106H254.57" stroke="#cbd5de"/>
+<path d="M0 211H446" stroke="#77808d"/>
+<circle cx="2" cy="211" r="5" fill="#e6e9ed" stroke="#17181c"/>
+<circle cx="444" cy="211" r="5" fill="#e6e9ed" stroke="#17181c"/>
+<path d="M223 107V211" stroke="#ecf2fc" stroke-width="1.5" stroke-dasharray="3 3"/><path d="M218 108h10l-5 6Z" fill="#ecf2fc"/></g>
+<text x="24" y="241" text-anchor="start" font-size="16" fill="#b6bcc5" font-weight="500">$500</text>
+<text x="470" y="241" text-anchor="end" font-size="16" fill="#b6bcc5" font-weight="500">$8,000</text>
+<text x="234" y="241" text-anchor="end" font-size="16" fill="#85b4ff" font-weight="600">−20%</text>
+<text x="260" y="241" text-anchor="start" font-size="16" fill="#6ae2bb" font-weight="600">+25%</text></g>
+<g transform="translate(508,0)"><rect x="1" y="1" width="492" height="262" fill="#17181c" rx="16" stroke="#37393f"/>
+<text x="24" y="38" text-anchor="start" font-size="22" fill="#f4f5f7" font-weight="700">Dynamic Spot</text>
+<text x="470" y="37" text-anchor="end" font-size="16" fill="#b6bcc5" font-weight="500">Two bands</text>
+<path d="M24 56H470" stroke="#35373d"/>
+<text x="24" y="85" text-anchor="start" font-size="17" fill="#85b4ff" font-weight="600">1,000 USDC</text>
+<text x="470" y="85" text-anchor="end" font-size="17" fill="#6ae2bb" font-weight="600">0.5 ETH</text>
+<text x="247" y="85" text-anchor="middle" font-size="18" fill="#f4f5f7" font-weight="700">$2,000</text>
+<g transform="translate(24,0)"><defs>
+<linearGradient id="ds0" gradientUnits="userSpaceOnUse" x1="223" x2="2" y1="0" y2="0"><stop stop-color="#6395ee"/><stop offset="1" stop-color="#2c518c"/></linearGradient>
+<linearGradient id="ds1" gradientUnits="userSpaceOnUse" x1="223" x2="444" y1="0" y2="0"><stop stop-color="#6bd4a4"/><stop offset="1" stop-color="#336e56"/></linearGradient>
+</defs>
+<rect x="2" y="136.54" width="220" height="74.46" fill="url(#ds0)" />
+<rect x="224" y="136.54" width="220" height="74.46" fill="url(#ds1)" />
+<path d="M0 211H446" stroke="#77808d"/>
+<circle cx="2" cy="211" r="5" fill="#e6e9ed" stroke="#17181c"/>
+<circle cx="444" cy="211" r="5" fill="#e6e9ed" stroke="#17181c"/>
+<path d="M223 107V211" stroke="#ecf2fc" stroke-width="1.5" stroke-dasharray="3 3"/><path d="M218 108h10l-5 6Z" fill="#ecf2fc"/></g>
+<text x="24" y="241" text-anchor="start" font-size="16" fill="#b6bcc5" font-weight="500">$500</text>
+<text x="470" y="241" text-anchor="end" font-size="16" fill="#b6bcc5" font-weight="500">$8,000</text></g>
+</g>
 </svg>
