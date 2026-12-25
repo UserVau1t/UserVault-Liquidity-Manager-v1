@@ -1,0 +1,43 @@
+pragma solidity 0.8.30;
+import {PoolKey} from "@uniswap/v4-core/src/types/PoolKey.sol";
+import {PyramidMath} from "./grid/PyramidMath.sol";
+
+abstract contract PyramidTariffState {
+    address public owner;
+    mapping(address=>address) internal depositOwner;
+    address public keeper;
+    address public reviewer;
+    PoolKey internal key;
+    PyramidMath.Range internal config;
+    PyramidMath.Leg[] internal legs;
+    uint160 public anchor;
+    uint160 public lastRebuild;
+    uint256 public revision;
+    uint256 public lastBlock;
+    bool public closed;
+    uint32 public targetBands;
+    struct Pair {uint256 x; uint256 y;}
+    struct Limits {uint160 low; uint160 high; uint64 deadline; uint256 revision; bytes tariffRoute;}
+    Pair public idle;
+    Pair public fees;
+    enum Action {Open,Add,Rebuild,Claim,Convert,Withdraw,SetRange,SetConcentration,Harvest,AutoConvert}
+    error Unauthorized();
+    error InvalidInput();
+    error Stale();
+    error NotDue();
+    error BadSettlement();
+    error NoRoom();
+    error FixedBandCountUnavailable();
+    error Slippage();
+    error InsufficientFee();
+    event Created(address indexed position,address indexed owner,bytes32 indexed pool);
+    event Updated(uint256 indexed revision,Action action,uint160 anchor,uint160 lastRebuild,uint256 legs);
+    event Deposited(uint256 amount0,uint256 amount1);
+    event Rebuilt(uint160 price,bool recentered);
+    event RangeChanged(uint32 down,uint32 up,uint160 anchor);
+    event ConcentrationChanged(uint8 nearPct);
+    event Paid(uint256 principal0,uint256 principal1,uint256 fee0,uint256 fee1);
+    event Automation(address keeper,address reviewer);
+
+    address transient internal tariffPayer;
+}
