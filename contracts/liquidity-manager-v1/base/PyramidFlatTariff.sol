@@ -1,4 +1,5 @@
 pragma solidity 0.8.30;
+import {BaseConfig} from "./BaseUsdPricing.sol";
 
 import {IPoolManager} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
 import {PoolKey} from "@uniswap/v4-core/src/types/PoolKey.sol";
@@ -35,9 +36,7 @@ abstract contract PyramidFlatTariff {
         uint256 charge;
     }
     function tariffCurrency() public view returns(Currency) {
-        if(block.chainid==8453)return Currency.wrap(0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913);
-        
-        revert InvalidTariffRoute();
+        return Currency.wrap(BaseConfig.USDC);
     }
 
     function settleTariff(Payment memory payment,bytes calldata instruction)
@@ -77,7 +76,7 @@ abstract contract PyramidFlatTariff {
     }
 
     function _nativeTwin(Currency c) private view returns(Currency){
-        Currency wrapped=Currency.wrap(0x4200000000000000000000000000000000000006);
+        Currency wrapped=Currency.wrap(BaseConfig.WETH);
         if(c.isAddressZero())return wrapped;
         if(c==wrapped)return Currency.wrap(address(0));
         revert InvalidTariffRoute();

@@ -4,13 +4,11 @@ import {BscConfig} from "./BscConfig.sol";
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {Ownable2Step} from "@openzeppelin/contracts/access/Ownable2Step.sol";
 import {Pausable} from "@openzeppelin/contracts/utils/Pausable.sol";
-import {ReentrancyGuardTransient} from "@openzeppelin/contracts/utils/ReentrancyGuardTransient.sol";
 import {Currency} from "@uniswap/v4-core/src/types/Currency.sol";
 import {PyramidReviewer} from "./PyramidReviewer.sol";
 
 interface IManagedPosition {
     function executor() external view returns(address);
-    function owner() external view returns(address);
 }
 
 import {PyramidFeeReserve} from "./PyramidFeeReserve.sol";
@@ -28,6 +26,7 @@ contract PyramidAuthority is Ownable2Step, Pausable, PyramidFeeReserve {
     uint256 public immutable maxPrice;
 
     uint256 public maxCharge;
+    uint16 private constant MAX_EXIT_CLAIM_CONVERSION_BPS = 2000;
     struct ExecutionLimits {
         uint16 exitSlip;
         uint16 autoSlip;
@@ -43,9 +42,10 @@ contract PyramidAuthority is Ownable2Step, Pausable, PyramidFeeReserve {
     }
     function conversionBps() public view override returns(uint256){return limits.conversion;}
     function setExecutionLimits(ExecutionLimits calldata terms,uint256 perOperation) external onlyOwner {
-        if(perOperation==0||perOperation>type(uint128).max||terms.exitSlip>=10000||
-           terms.autoSlip>=10000||terms.treasurySlip>=10000||terms.fundingSlip>=10000||
-           terms.conversion>=10000)revert BudgetExceeded();
+        if(perOperation==0||perOperation>type(uint128).max||
+           terms.exitSlip>MAX_EXIT_CLAIM_CONVERSION_BPS||terms.autoSlip>MAX_EXIT_CLAIM_CONVERSION_BPS||
+           terms.conversion>MAX_EXIT_CLAIM_CONVERSION_BPS||terms.treasurySlip>=10000||terms.fundingSlip>=10000)
+            revert BudgetExceeded();
         for(uint256 i;i<4;++i){
            if(terms.rebalance[i]>=10000||(i!=0&&terms.rebalance[i]<terms.rebalance[i-1]))revert BudgetExceeded();
         }

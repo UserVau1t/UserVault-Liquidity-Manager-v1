@@ -1,4 +1,5 @@
 pragma solidity 0.8.30;
+
 import {BscConfig} from "../BscConfig.sol";
 import {IPoolManager} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
 import {PoolKey} from "@uniswap/v4-core/src/types/PoolKey.sol";
@@ -9,23 +10,22 @@ import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
 import {TransientStateLibrary} from "@uniswap/v4-core/src/libraries/TransientStateLibrary.sol";
 import {SqrtPriceMath} from "@uniswap/v4-core/src/libraries/SqrtPriceMath.sol";
 import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
-import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
 import {PyramidMath} from "../grid/PyramidMath.sol";
 import {PyramidFeeSettlement} from "../PyramidFeeSettlement.sol";
 import {PyramidFlatTariff} from "../PyramidFlatTariff.sol";
-
-import {PyramidExitSettlement} from "./PyramidExitSettlement.sol";
+import {PyramidExitState} from "../delegate/PyramidExitState.sol";
+import {PyramidPayout,IExitPosition} from "./PyramidPayout.sol";
 import {IProtectionLedgerProvider} from "./PyramidProtectionLedger.sol";
-interface IAlignment {function autoRebalance(address position) external view returns(bool); function align(PoolKey calldata,uint160,uint160,uint32,uint32,bool,int24,int24,uint160,bool) external returns(uint160);}
+import {PyramidReviewer} from "../PyramidAuthority.sol";
+
+interface IAlignment {function align(PoolKey calldata,uint160,uint160,uint32,uint32,bool,int24,int24,uint160,bool) external returns(uint160);}
 
 interface IRebuildGas {
-    function sendService(uint256 x,uint256 y) external;
     function fundRebuildGas(bytes calldata authorization) external returns(uint256 short0,uint256 short1);
     function linearRebalanceDue(uint160 price) external view returns(bool);
 }
 
-import {PyramidReviewer} from "../PyramidAuthority.sol";
-contract PyramidTariffSettlement is PyramidExitSettlement {
+contract PyramidTariffSettlement is PyramidExitState {
     using StateLibrary for IPoolManager;
     using TransientStateLibrary for IPoolManager;
     IPoolManager transient private manager;
@@ -33,13 +33,34 @@ contract PyramidTariffSettlement is PyramidExitSettlement {
     address transient private treasury;
     address immutable private implementation=address(this);
     PyramidMath immutable private planner=PyramidMath(msg.sender);
+    bytes4 private constant RANGE=bytes4(keccak256("PyramidRebalanceRange"));
+    function _checkRange() private view {
+        if(triggerDown==0&&triggerUp==0)return;
+        uint32 minimum=config.nearPct==100?1:100;
+        if(triggerDown<minimum||triggerUp<minimum||triggerDown>=config.down||triggerUp>=config.up)revert InvalidInput();
+    }
+    function _setTrigger(uint32 down,uint32 up) private {
+        triggerDown=down;
+        triggerUp=up;
+        emit RebalanceRangeChanged(down,up);
+    }
+    function setRebalanceRange(uint32 down,uint32 up) external {
+        if(address(this)==implementation||msg.sender!=owner||closed)revert Unauthorized();
+        _setTrigger(down,up);
+        _checkRange();
+        ++revision;
+        emit Automation(keeper,reviewer);
+    }
     function _trigger(uint160 price) private view returns(bool reset,bool due){
-        if(config.nearPct!=100)return planner.trigger(config,anchor,lastRebuild,price);
+        if(config.nearPct!=100){
+            PyramidMath.Range memory r=config;
+            if(triggerDown!=0){r.lowerBps=triggerDown;r.upperBps=triggerUp;}
+            return planner.trigger(r,anchor,lastRebuild,price);
+        }
         due=IRebuildGas(address(this)).linearRebalanceDue(price);
         reset=due;
     }
     function _price() private view returns(uint160 p){(p,,,)=manager.getSlot0(key.toId());}
-    event TopUpRefunded(uint256 amount0,uint256 amount1);
     event EarnedFeeCharged(uint256 fee0,uint256 fee1);
     function _sendPair(address to,uint256 x,uint256 y) private {
         if(x!=0)key.currency0.transfer(to,x);
@@ -284,6 +305,12 @@ contract PyramidTariffSettlement is PyramidExitSettlement {
         Pair memory debit;
         bool due;
         bool feesOnly=op==Action.Add&&arg==ADD_EARNED_FEES;
+        if((op==Action.Open||op==Action.SetRange)&&bytes4(lim.tariffRoute)==RANGE){
+            (,uint32 down,uint32 up,bytes memory route)=abi.decode(lim.tariffRoute,(bytes4,uint32,uint32,bytes));
+            lim.tariffRoute=route;
+            _setTrigger(down,up);
+            if(op==Action.Open)_checkRange();
+        }
         if(op==Action.Rebuild)(,due)=_trigger(p);
         if(op==Action.Open){
             debit=_flat(a,BscConfig.OPEN_EXIT,lim.tariffRoute);
@@ -302,7 +329,8 @@ contract PyramidTariffSettlement is PyramidExitSettlement {
             if(p<lim.low||p>lim.high)revert Slippage();
         }
         Pair memory pay;Pair memory reward;
-        Pair memory service;
+        Pair memory previouslyHeld=fees;
+        Pair memory previousIdle=idle;
         Pair memory gross;
         bool protectedPosition=protection.stopBase!=0||protection.takeBase!=0;
 
@@ -313,11 +341,11 @@ contract PyramidTariffSettlement is PyramidExitSettlement {
             bool changed=config.down!=a.x||config.up!=a.y;
             (bool outside,)=planner.trigger(config,anchor,lastRebuild,p);
             uint32 lowerBps=uint32(arg>>8);uint32 upperBps=uint32(arg>>40);
-            if(changed||config.lowerBps!=lowerBps||config.upperBps!=upperBps||(config.nearPct==100&&uint8(arg)!=100))targetBands=0;
             config.lowerBps=lowerBps;config.upperBps=upperBps;
             config.down=uint32(a.x);
             config.up=uint32(a.y);
             config.nearPct=uint8(arg);
+            _checkRange();
             _rebuild(p,config.nearPct==100||changed||outside,debit);
             emit RangeChanged(config.down,config.up,anchor);
             emit ConcentrationChanged(config.nearPct);
@@ -371,7 +399,6 @@ contract PyramidTariffSettlement is PyramidExitSettlement {
             if(op==Action.Withdraw){
                 pay=_withdraw(arg);
                 if(arg==10000)closed=true;
-
             }else{
                 _collect();
             }
@@ -380,40 +407,28 @@ contract PyramidTariffSettlement is PyramidExitSettlement {
             if(protectedPosition&&!closed&&(gross.x|gross.y)!=0){
                 _recordPayout(p,gross.x,gross.y);
             }
+        }
 
-            service=Pair(reward.x/100,reward.y/100);
-
-            unchecked{reward.x-=service.x;reward.y-=service.y;}
+        if(op==Action.Claim||op==Action.Withdraw||op==Action.Convert||op==Action.Harvest){
+            PyramidPayout.Distribution memory d;
+            d.op=op;
+            d.storedFees=previouslyHeld;
+            d.earned=reward;
+            d.principal=pay;
             if(op==Action.Withdraw){
-                debit=_flat(Pair(pay.x+reward.x,pay.y+reward.y),BscConfig.OPEN_EXIT,lim.tariffRoute);
-                uint256 f0=reward.x<debit.x?reward.x:debit.x;
-                uint256 f1=reward.y<debit.y?reward.y:debit.y;
-                reward.x-=f0;reward.y-=f1;
-                pay.x-=debit.x-f0;pay.y-=debit.y-f1;
-                if(pay.x<a.x||pay.y<a.y)revert Slippage();
+                d.minimum=a;
+                d.protective=exitData;
+                d.storedPrincipal=Pair(previousIdle.x-idle.x,previousIdle.y-idle.y);
+                d.tariff=_flat(Pair(gross.x-reward.x/100,gross.y-reward.y/100),BscConfig.OPEN_EXIT,lim.tariffRoute);
+            }else if(op==Action.Convert){
+                d.converted=_convert(Pair(reward.x-reward.x/100,reward.y-reward.y/100),arg,p);
             }
-            if(op==Action.Convert)reward=_convert(reward,arg,p);
-            emit Paid(pay.x,pay.y,reward.x,reward.y);
-        }
-        _settle(key.currency0);_settle(key.currency1);
-        if((service.x|service.y)!=0){
-
-            assembly ("memory-safe") {
-                let ptr := mload(0x40)
-                mstore(ptr,shl(224,0x35c0a8f5))
-                mstore(add(ptr,4),mload(service))
-                mstore(add(ptr,36),mload(add(service,32)))
-                if iszero(call(gas(),address(),0,ptr,68,0,0)) {revert(0,0)}
-            }
-
-        }
-        if(exitData.length!=0){
-            ExitOrder memory w=abi.decode(exitData,(ExitOrder));
-            (uint256 value,uint8 mode)=PyramidReviewer(reviewer).checkTrigger(w.stop,
-                gross.x,gross.y,w.rootUsdRate);
-            _payExit(manager,w,pay,reward,value,mode);
+            address module=IExitPosition(address(this)).recovery();
+            (bool ok,bytes memory reason)=module.delegatecall(abi.encodeCall(PyramidPayout.distribute,(d)));
+            if(!ok)assembly ("memory-safe"){revert(add(reason,32),mload(reason))}
         }else{
-            _sendPair(owner,pay.x+reward.x,pay.y+reward.y);
+            _settle(key.currency0);_settle(key.currency1);
+            _sendPair(owner,pay.x,pay.y);
         }
         if(closed&&protectedPosition)delete protection;
         delete manager;delete executor;delete treasury;

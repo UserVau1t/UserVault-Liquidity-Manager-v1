@@ -11,6 +11,7 @@ interface IBscWrapped {
     function withdraw(uint256 amount) external;
 }
 interface IPancakeV2 {
+    function swapExactTokensForTokensSupportingFeeOnTransferTokens(uint256,uint256,address[] calldata,address,uint256) external;
     function getAmountsIn(uint256 amountOut,address[] calldata path) external view returns(uint256[] memory);
     function swapExactTokensForTokens(uint256,uint256,address[] calldata,address,uint256) external returns(uint256[] memory);
     function swapTokensForExactTokens(uint256,uint256,address[] calldata,address,uint256) external returns(uint256[] memory);
@@ -92,7 +93,10 @@ contract BscPancakeRoutes {
         if(beforeIn<debit)revert PancakeAccounting();
         sold.forceApprove(router,debit);
         uint256 reported;
-        if(router==V2){
+        bool treasurySwap=dst==BscConfig.USDT&&exactIn&&!deferDebt&&recipient!=address(this);
+        if(treasurySwap&&router==V2){
+            IPancakeV2(V2).swapExactTokensForTokensSupportingFeeOnTransferTokens(debit,1,tokens,address(this),block.timestamp);
+        }else if(router==V2){
             uint256[] memory values=exactIn?
                 IPancakeV2(V2).swapExactTokensForTokens(debit,1,tokens,address(this),block.timestamp):
                 IPancakeV2(V2).swapTokensForExactTokens(amount,debit,tokens,address(this),block.timestamp);
@@ -103,8 +107,10 @@ contract BscPancakeRoutes {
         }
         sold.forceApprove(router,0);
         uint256 credit=IERC20(dst).balanceOf(address(this))-beforeOut;
-        if(credit==0||sold.allowance(address(this),router)!=0||sold.balanceOf(address(this))!=beforeIn-debit||
-            (exactIn?reported!=credit:(credit!=amount||reported!=debit)))revert PancakeAccounting();
+        uint256 remaining=sold.balanceOf(address(this));
+        if(credit==0||sold.allowance(address(this),router)!=0||remaining<beforeIn-debit)revert PancakeAccounting();
+        if(!treasurySwap&&(remaining!=beforeIn-debit||
+            (exactIn?reported!=credit:(credit!=amount||reported!=debit))))revert PancakeAccounting();
         if(output.isAddressZero())IBscWrapped(dst).withdraw(credit);
         if(recipient!=address(this))output.transfer(recipient,credit);
         emit PancakeSwapSettled(router,src,dst,debit,credit);

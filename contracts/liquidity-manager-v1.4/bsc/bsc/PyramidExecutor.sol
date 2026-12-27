@@ -28,14 +28,10 @@ interface IPyramidWork {
     function snapshot() external view returns(PoolKey memory, GridMath.Range memory, GridMath.Leg[] memory, uint160, uint160, uint160);
     function planner() external view returns(GridMath);
     function marketKey() external view returns(PoolKey memory);
-    function owner() external view returns(address);
     function reviewer() external view returns(address);
     function rebuildGasInput() external view returns(uint256);
     function work(bool claim,uint160 low,uint160 high,uint64 deadline,uint256 revision,uint160 target,bytes calldata route) external returns(PoolKey memory);
-    function fees() external view returns(uint256,uint256);
-    function accountClaim(uint256 x,uint256 y) external;
     function takeFee(bool first,uint256 amount) external;
-    function reinvest(uint256 amount0,uint256 amount1,uint160 low,uint160 high,uint64 deadline,uint256 rev,bytes calldata route) external;
 }
 
 contract PyramidExecutor is ReentrancyGuard {
@@ -126,12 +122,6 @@ contract PyramidExecutor is ReentrancyGuard {
             return (true,true);
         }
         return (false,false);
-    }
-    function claimBases(uint256 stop,uint256 take,uint256 keptX,uint256 keptY,uint256 x,uint256 y,uint160 p) external pure returns(uint256,uint256){
-        uint256 kept=FullMath.mulDiv(keptX,p,1<<32)+FullMath.mulDiv(keptY,1<<160,p);
-        uint256 all=kept+FullMath.mulDiv(x,p,1<<32)+FullMath.mulDiv(y,1<<160,p);
-        if(kept==all)return(stop,take);
-        return (FullMath.mulDivRoundingUp(stop,kept,all),FullMath.mulDivRoundingUp(take,kept,all));
     }
 
     using StateLibrary for IPoolManager;

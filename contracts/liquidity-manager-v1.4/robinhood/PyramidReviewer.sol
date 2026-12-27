@@ -1,4 +1,5 @@
 pragma solidity 0.8.30;
+import {RobinhoodConfig} from "./RobinhoodConfig.sol";
 
 import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
 import {Currency} from "@uniswap/v4-core/src/types/Currency.sol";
@@ -19,21 +20,16 @@ contract PyramidReviewer {
     address public immutable stable;
     address public immutable wrapped;
     address public immutable pricing;
-    address private constant ADAPTER=address(bytes20(hex"fdc0f76f423e848609188c5a22ea9ce4698bae78"));
     function CONVERSION_BPS() external view returns(uint256){return controller.conversionBps();}
     error InvalidFeed();
     error MarkUnavailable();
     error RateLimit();
     error NotDue();
 
-    constructor(address elysiumPricing) {
-        bool ely=block.chainid==99901;
-        if(!ely&&(block.chainid!=4663||elysiumPricing!=address(0)))revert InvalidFeed();
-        address source=ely?elysiumPricing:ADAPTER;
-        if(source.code.length==0)revert InvalidFeed();
-        pricing=source;
-        stable=ely?address(bytes20(hex"b47c4c8f73f009cc0c0d3f92b388d13e293f0b65")):address(bytes20(hex"5fc5360d0400a0fd4f2af552add042d716f1d168"));
-        wrapped=ely?address(bytes20(hex"ba876237b0f021a6c6d852d6c26e107997cc5e81")):address(bytes20(hex"0bd7d308f8e1639fab988df18a8011f41eacad73"));
+    constructor() {
+        pricing=RobinhoodConfig.PRICING;
+        stable=RobinhoodConfig.USDG;
+        wrapped=RobinhoodConfig.WETH;
         rootRate(address(0));
         rootRate(stable);
     }

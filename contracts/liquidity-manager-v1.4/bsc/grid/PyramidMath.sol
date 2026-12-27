@@ -338,56 +338,10 @@ contract PyramidMath {
         }
         assembly ("memory-safe") {mstore(legs,n)}
     }
-    function complement(Range calldata r,uint160 center,uint160 p,Leg calldata old,uint256 a,uint256 b) public pure returns(Leg memory leg){
-        Grid memory g=grid(r,center,center);
-        int24 low;int24 high;
-        int24 tick=TickMath.getTickAtSqrtPrice(p);
-        int24 floor=tick/r.spacing*r.spacing;
-        if(floor>tick)floor-=r.spacing;
-        if(a!=0&&old.upper<g.top){
-            int24 ceil=floor;
-            if(floor<TickMath.MIN_TICK||TickMath.getSqrtPriceAtTick(floor)<p)ceil+=r.spacing;
-            low=old.upper>ceil?old.upper:ceil;high=g.top;
-        }else if(b!=0&&old.lower>g.bottom){
-            low=g.bottom;high=old.lower<floor?old.lower:floor;
-        }
-        if(low>=high)return leg;
-        leg=Leg(low,high,LiquidityAmounts.getLiquidityForAmounts(p,TickMath.getSqrtPriceAtTick(low),TickMath.getSqrtPriceAtTick(high),a,b));
-    }
-
-    function extraWing(Range calldata r,uint160 anchor,uint160 center,uint160 p,Leg[] calldata existing,uint256 a,uint256 b)
-        external pure returns(Leg[] memory){
-        if(r.nearPct==100){
-            Leg[] memory wing=new Leg[](existing.length==1?1:0);
-            if(wing.length!=0)wing[0]=complement(r,center,p,existing[0],a,b);
-            return wing;
-        }
-        bool above=a!=0;
-        bool below=b!=0;
-        for(uint256 i;i<existing.length&&(above||below);++i){
-            if(above&&TickMath.getSqrtPriceAtTick(existing[i].upper)>center)above=false;
-            if(below&&TickMath.getSqrtPriceAtTick(existing[i].lower)<center)below=false;
-        }
-        if(!above&&!below)return new Leg[](0);
-
-        Leg[] memory wing=_build(r,anchor,center,center,above?a:0,below?b:0).legs;
-        uint256 count;
-        for(uint256 i;i<wing.length;++i){
-            Leg memory leg=wing[i];
-            if(above?TickMath.getSqrtPriceAtTick(leg.lower)>=p:TickMath.getSqrtPriceAtTick(leg.upper)<=p)wing[count++]=leg;
-        }
-        assembly ("memory-safe"){mstore(wing,count)}
-        return wing;
-    }
 
     function fundingPlan(Range memory r,uint160 anchor,uint160 center,uint160 p,uint256 a,uint256 b)
         external pure returns(Plan memory){
         return _build(r,anchor,center,p,a,b);
-    }
-    function buildFixed(Range memory r,uint160 anchor,uint160 p,uint256 a,uint256 b,uint256 count)
-        external pure returns(Plan memory plan){
-        if(count==0)revert InvalidBudget();
-        return _build(r,anchor,p,p,a,b);
     }
 
     function reserveCuts(int24[] memory e,uint256 other,int24 s) private pure returns(int24[] memory out){

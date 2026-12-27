@@ -1,33 +1,23 @@
 pragma solidity 0.8.30;
-import {PyramidAuthority} from "../PyramidAuthority.sol";
 
+import {RobinhoodConfig} from "../RobinhoodConfig.sol";
+import {PyramidRecovery} from "../protected/PyramidRecovery.sol";
+import {PyramidAuthority} from "../PyramidAuthority.sol";
 import {IPoolManager} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
 import {PoolKey} from "@uniswap/v4-core/src/types/PoolKey.sol";
 import {Currency} from "@uniswap/v4-core/src/types/Currency.sol";
-import {BalanceDelta} from "@uniswap/v4-core/src/types/BalanceDelta.sol";
-import {ModifyLiquidityParams,SwapParams} from "@uniswap/v4-core/src/types/PoolOperation.sol";
 import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
-import {TransientStateLibrary} from "@uniswap/v4-core/src/libraries/TransientStateLibrary.sol";
-import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
 import {PoolId} from "@uniswap/v4-core/src/types/PoolId.sol";
-import {SqrtPriceMath} from "@uniswap/v4-core/src/libraries/SqrtPriceMath.sol";
 import {Clones} from "@openzeppelin/contracts/proxy/Clones.sol";
 import {ReentrancyGuardTransient} from "@openzeppelin/contracts/utils/ReentrancyGuardTransient.sol";
 import {PyramidMath} from "./PyramidMath.sol";
-import {PyramidMath as GridMath} from "../elysium-v9/PyramidMath.sol";
-import {PyramidFlatTariff} from "../PyramidFlatTariff.sol";
-import {PyramidExecutor,PyramidFees} from "./PyramidExecutor.sol";
-
+import {PyramidExecutor} from "./PyramidExecutor.sol";
 import {PyramidExitState} from "../protected/PyramidExitState.sol";
-import {PyramidFeeSettlement} from "../PyramidFeeSettlement.sol";
 import {PyramidProtectionLedger} from "../protected/PyramidProtectionLedger.sol";
-import {ECDSA} from "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
-import {MessageHashUtils} from "@openzeppelin/contracts/utils/cryptography/MessageHashUtils.sol";
 import {PyramidTariffSettlement,IAlignment} from "../protected/PyramidTariffSettlement.sol";
 
 contract PyramidPosition is ReentrancyGuardTransient,PyramidExitState {
     using StateLibrary for IPoolManager;
-    using TransientStateLibrary for IPoolManager;
     IPoolManager public immutable manager;
     PyramidMath public immutable planner;
     PyramidExecutor public immutable executor;
@@ -36,14 +26,15 @@ contract PyramidPosition is ReentrancyGuardTransient,PyramidExitState {
     PyramidProtectionLedger public immutable protectionLedger;
     PyramidTariffSettlement private immutable settlement;
     PyramidAuthority public immutable authority;
+    PyramidRecovery public immutable recovery = new PyramidRecovery();
     address transient private openingPosition;
     constructor(IPoolManager poolManager,PyramidMath math,PyramidProtectionLedger ledger,PyramidAuthority control,PyramidExecutor execution){
-        if(control.factory()!=address(this))revert InvalidInput();
+        if(block.chainid!=RobinhoodConfig.CHAIN||address(poolManager)!=RobinhoodConfig.MANAGER||control.factory()!=address(this))revert InvalidInput();
         authority=control;
         if(address(poolManager).code.length==0||address(math).code.length==0||address(ledger).code.length==0)revert InvalidInput();
         protectionLedger=ledger;
         manager=poolManager;planner=math;factory=address(this);settlement=math.settlement();
-        if(block.chainid!=4663)revert PyramidFees.UnsupportedChain();treasury=execution.treasury();
+        treasury=control.treasury();
         if(execution.factory()!=address(this)||execution.authority()!=control||execution.manager()!=poolManager||execution.feeSettlement()!=address(ledger.feeSettlement()))revert InvalidInput();
         executor=execution;
     }
@@ -58,8 +49,8 @@ contract PyramidPosition is ReentrancyGuardTransient,PyramidExitState {
 
     function marketKey() external view returns(PoolKey memory){return key;}
     function snapshot() external view returns(PoolKey memory,PyramidMath.Range memory,PyramidMath.Leg[] memory,
-        uint160,uint160,uint160,uint256,Pair memory,Pair memory,bool){
-        return(key,config,legs,anchor,lastRebuild,_price(),revision,idle,fees,closed);
+        uint160,uint160,uint160,uint256,Pair memory,Pair memory,bool,uint32,uint32){
+        return(key,config,legs,anchor,lastRebuild,_price(),revision,idle,fees,closed,triggerDown,triggerUp);
     }
     function _price() private view returns(uint160 p){(p,,,)=manager.getSlot0(key.toId());}
     function _pull(Currency c,address payer,address recipient,uint256 amount) private {
@@ -110,7 +101,7 @@ contract PyramidPosition is ReentrancyGuardTransient,PyramidExitState {
     }
 
     function collectOpeningFee(uint256 missing) external {
-        if(address(this)!=factory||msg.sender!=openingPosition||missing==0||missing>200_000)revert Unauthorized();
+        if(address(this)!=factory||msg.sender!=openingPosition||missing==0||missing>RobinhoodConfig.OPEN_EXIT)revert Unauthorized();
         openingPosition=address(0);
         _pull(planner.tariffCurrency(),depositOwner[msg.sender],treasury,missing);
     }
@@ -164,7 +155,9 @@ contract PyramidPosition is ReentrancyGuardTransient,PyramidExitState {
         if(config.nearPct!=100)return false;
         (bool outer,bool dueNow)=executor.fundedEdge(legs,lastRebuild,price);
         if(outer)return dueNow;
-        (,dueNow)=planner.trigger(config,lastRebuild,lastRebuild,price);
+        PyramidMath.Range memory r=config;
+        if(triggerDown!=0){r.lowerBps=triggerDown;r.upperBps=triggerUp;}
+        (,dueNow)=planner.trigger(r,lastRebuild,lastRebuild,price);
         return dueNow;
     }
     function accountClaim(uint256 x,uint256 y) external paidOnly {
@@ -191,6 +184,9 @@ contract PyramidPosition is ReentrancyGuardTransient,PyramidExitState {
         if(amount>(first?fees.x:fees.y))revert InsufficientFee();
         if(first)fees.x-=amount;else fees.y-=amount;
         (first?key.currency0:key.currency1).transfer(msg.sender,amount);
+    }
+    function setRebalanceRange(uint32,uint32) external onlyOwner nonReentrant {
+        _delegateSettlement(msg.data);
     }
     function setAutoRebalance(bool innerRebalance,bool outerRebalance) external onlyOwner nonReentrant {
         if(closed)revert Stale();
@@ -225,22 +221,24 @@ contract PyramidPosition is ReentrancyGuardTransient,PyramidExitState {
         emit ProtectionChanged(rules.stopBps,rules.takeBps,rules.stopPayout,rules.takePayout,cfg.stopBase,cfg.takeBase);
         emit Automation(keeper,reviewer);
     }
-    function protectiveClose(ExitOrder calldata order,bytes calldata) external nonReentrant returns(uint256 payout){
-        uint256 startGas=gasleft();
-        uint64 generation=authority.check(msg.sender);
-        if(keeper!=address(executor)||closed)revert Unauthorized();
-        (bool ok,bytes memory checked)=address(protectionLedger).staticcall(msg.data);
-        if(!ok)assembly ("memory-safe"){revert(add(checked,32),mload(checked))}
-        bytes memory settlementData;
-        (protection.stopBase,protection.takeBase,settlementData)=abi.decode(checked,(uint256,uint256,bytes));
-        ++revision;
-        exitOperator=msg.sender;
-        manager.unlock(settlementData);
-        payout=exitPaid;
-        delete exitOperator;delete exitPaid;
-        authority.reimburse{value:uint256(order.units)*tx.gasprice}(address(this),msg.sender,generation,startGas-gasleft());
-        if(!closed||legs.length!=0||idle.x+idle.y+fees.x+fees.y!=0)revert BadSettlement();
-        emit Updated(revision,Action.Withdraw,anchor,lastRebuild,0);
+
+    function protectiveClose(ExitOrder calldata, bytes calldata) external nonReentrant returns(uint256) {
+        return abi.decode(_recover(msg.data), (uint256));
+    }
+
+    function emergencyWithdraw(Pair calldata, Limits calldata) external onlyOwner nonReentrant {
+        _recover(msg.data);
+    }
+
+    function attemptDelivery(uint8, uint256, uint256, bool) external returns(uint256) {
+        if(msg.sender!=address(this)||!_reentrancyGuardEntered()) revert Unauthorized();
+        return abi.decode(_recover(msg.data),(uint256));
+    }
+
+    function _recover(bytes memory payload) private returns(bytes memory result) {
+        bool ok;
+        (ok,result)=address(recovery).delegatecall(payload);
+        if(!ok) assembly ("memory-safe") { revert(add(result,32),mload(result)) }
     }
     function rebalance(Limits calldata lim) external onlyOwner nonReentrant {
         _run(Action.Rebuild,Pair(0,0),0,lim);
@@ -276,6 +274,7 @@ contract PyramidPosition is ReentrancyGuardTransient,PyramidExitState {
     }
     function unlockCallback(bytes calldata data) external returns(bytes memory){
         if(msg.sender!=address(manager)||!_reentrancyGuardEntered())revert Unauthorized();
+        if(data.length==0)return _recover(abi.encodeCall(PyramidRecovery.emergencyCallback,()));
         IPositionRevenue(treasury).mark(address(this));
         bytes memory result=_delegateSettlement(abi.encodeCall(settlement.process,(data,manager,IAlignment(address(executor)),treasury)));
         IPositionRevenue(treasury).mark(address(this));

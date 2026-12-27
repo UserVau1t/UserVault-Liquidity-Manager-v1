@@ -16,6 +16,9 @@ abstract contract PyramidTariffState {
     uint256 public lastBlock;
     bool public closed;
     uint32 public targetBands;
+    uint32 internal triggerDown;
+    uint32 internal triggerUp;
+    event RebalanceRangeChanged(uint32 lowerBps,uint32 upperBps);
     struct Pair {uint256 x; uint256 y;}
     struct Limits {uint160 low; uint160 high; uint64 deadline; uint256 revision; bytes tariffRoute;}
     Pair public idle;
@@ -27,7 +30,6 @@ abstract contract PyramidTariffState {
     error NotDue();
     error BadSettlement();
     error NoRoom();
-    error FixedBandCountUnavailable();
     error Slippage();
     error InsufficientFee();
     event Created(address indexed position,address indexed owner,bytes32 indexed pool);

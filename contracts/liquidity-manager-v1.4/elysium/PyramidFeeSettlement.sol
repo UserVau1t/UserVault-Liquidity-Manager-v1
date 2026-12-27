@@ -1,5 +1,6 @@
 pragma solidity 0.8.30;
 
+import {ElysiumConfig} from "./ElysiumConfig.sol";
 import {IPoolManager} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
 import {BalanceDelta} from "@uniswap/v4-core/src/types/BalanceDelta.sol";
 import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
@@ -7,6 +8,8 @@ import {SwapParams} from "@uniswap/v4-core/src/types/PoolOperation.sol";
 import {PoolKey} from "@uniswap/v4-core/src/types/PoolKey.sol";
 import {Currency} from "@uniswap/v4-core/src/types/Currency.sol";
 import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
+import {PyramidReviewer} from "./PyramidAuthority.sol";
+import {NetTransfer} from "./NetTransfer.sol";
 
 interface IWrappedNative {function withdraw(uint256) external;function deposit() external payable;}
 library PyramidSurplus {
@@ -20,7 +23,6 @@ library PyramidSurplus {
         emit WrappedGasSurplus(Currency.unwrap(wrapped),amount);
     }
 }
-import {PyramidReviewer} from "./PyramidAuthority.sol";
 
 interface IFeeRecorder {function recordFee(address position,address token,uint256 amount) external;}
 interface IFeePosition {
@@ -59,11 +61,10 @@ contract PyramidFeeSettlement {
 
     function _service(IFeePosition pos,address treasury,Currency token,uint256 service) private {
         if(service==0)return;
-        address stable=block.chainid==4663?address(bytes20(hex"5fc5360d0400a0fd4f2af552add042d716f1d168")):
-            address(bytes20(hex"b47c4c8f73f009cc0c0d3f92b388d13e293f0b65"));
+        address stable=ElysiumConfig.USDC;
         if(Currency.unwrap(token)==stable){token.transfer(treasury,service);return;}
         IFeeRecorder reserve=pos.authority();
-        token.transfer(address(reserve),service);
+        service=NetTransfer.send(token,address(reserve),service);
         reserve.recordFee(address(pos),Currency.unwrap(token),service);
     }
     event EarnedFeeCharged(uint256 fee0,uint256 fee1);
@@ -83,10 +84,9 @@ contract PyramidFeeSettlement {
         if(address(this)==self || (t.mode<=2 && t.minClaimOut==0)) revert Limit();
         (,PoolKey[][2] memory paths)=abi.decode(plan,(uint256[2],PoolKey[][2]));
         uint256[2] memory rates=PyramidReviewer(pos.reviewer()).rates(address(pos),Currency.unwrap(key.currency0),Currency.unwrap(key.currency1));
-        Currency stable=Currency.wrap(block.chainid==4663?address(bytes20(hex"5fc5360d0400a0fd4f2af552add042d716f1d168")):
-            address(bytes20(hex"b47c4c8f73f009cc0c0d3f92b388d13e293f0b65")));
+        Currency stable=Currency.wrap(ElysiumConfig.USDC);
         target=t.mode==1?Currency.wrap(address(0)):stable;
-        t.payoutRate=t.mode<=2?PyramidReviewer(pos.reviewer()).rootRate(Currency.unwrap(target)):1e30;
+        t.payoutRate=t.mode<=2?PyramidReviewer(pos.reviewer()).rootRate(Currency.unwrap(target)):ElysiumConfig.USD_RATE;
         Currency[2] memory tokens=[key.currency0,key.currency1];
         uint256[2] memory total;
         (total[0],total[1])=pos.fees();
@@ -113,7 +113,7 @@ contract PyramidFeeSettlement {
             uint256 service=netInvest[i]/99;
             if(service>invest[i]/100)service=invest[i]/100;
             if(service!=0){
-                pos.takeFee(i==0,service);
+                if(_take(pos,tokens[i],i==0,service)!=service)revert Limit();
                 _service(pos,treasury,tokens[i],service);
             }
             if(netInvest[i]!=0)emit ReinvestServiceFee(address(pos),Currency.unwrap(tokens[i]),netInvest[i]+service,service);
@@ -125,17 +125,19 @@ contract PyramidFeeSettlement {
         for(uint256 i;i<2;++i){
             uint256 gross=remainder[i];
             if(gross==0)continue;
+            gross=_take(pos,tokens[i],i==0,gross);
             uint256 service=gross/100;
-            pos.takeFee(i==0,gross);
             if(service!=0)_service(pos,treasury,tokens[i],service);
-            tokens[i].transfer(pos.owner(),gross-service);
-            refundUsd+=FullMath.mulDiv(gross-service,rates[i],1 ether);
-            emit ReinvestRemainder(address(pos),Currency.unwrap(tokens[i]),gross-service,service);
+            uint256 net=NetTransfer.send(tokens[i],pos.owner(),gross-service);
+            refundUsd+=FullMath.mulDiv(net,rates[i],1 ether);
+            emit ReinvestRemainder(address(pos),Currency.unwrap(tokens[i]),net,service);
         }
         for(uint256 i;i<2;++i){
             uint256 qty=claim[i];
             if(qty==0)continue;
-            pos.takeFee(i==0,qty);
+            uint256 gotFee=_take(pos,tokens[i],i==0,qty);
+            if(t.mode!=3&&gotFee!=qty)revert Limit();
+            qty=gotFee;
             if(t.mode==3){
                 uint256 net=_pay(pos,treasury,tokens[i],qty);
                 claimedUsd+=FullMath.mulDiv(net,rates[i],1 ether);
@@ -155,18 +157,23 @@ contract PyramidFeeSettlement {
         if(amount<t.minClaimOut||investedUsd+claimedUsd+refundUsd<t.minUsd)revert Shortfall();
     }
 
+    function _take(IFeePosition pos,Currency c,bool first,uint256 gross) private returns(uint256) {
+        uint256 beforeAmount=c.balanceOfSelf();
+        pos.takeFee(first,gross);
+        return NetTransfer.credit(c,address(this),beforeAmount,gross);
+    }
+
     function _pay(IFeePosition pos,address treasury,Currency token,uint256 gross) private returns(uint256){
         if(gross==0)return 0;
         uint256 service=gross/100;
         _service(pos,treasury,token,service);
-        token.transfer(pos.owner(),gross-service);
+        uint256 received=NetTransfer.send(token,pos.owner(),gross-service);
         emit ClaimServiceFee(address(pos),Currency.unwrap(token),gross,service);
-        return gross-service;
+        return received;
     }
 
     function wrappedNative() public view returns(Currency){
-        return Currency.wrap(block.chainid==4663?address(bytes20(hex"0bd7d308f8e1639fab988df18a8011f41eacad73")):
-            address(bytes20(hex"ba876237b0f021a6c6d852d6c26e107997cc5e81")));
+        return Currency.wrap(ElysiumConfig.WHYPE);
     }
     function _marketInput(Currency input,PoolKey memory first,Currency wrapped) private pure returns(Currency){
         if(input==first.currency0||input==first.currency1)return input;

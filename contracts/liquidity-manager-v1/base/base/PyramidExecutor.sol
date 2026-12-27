@@ -1,4 +1,5 @@
 pragma solidity 0.8.30;
+import {BaseConfig} from "../BaseUsdPricing.sol";
 import {PyramidReviewer,PyramidAuthority} from "../PyramidAuthority.sol";
 import {PyramidMath as GridMath} from "../grid/PyramidMath.sol";
 import {PyramidFeeSettlement,IFeePosition} from "../PyramidFeeSettlement.sol";
@@ -11,7 +12,6 @@ import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
 import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 
-library PyramidFees { error UnsupportedChain(); }
 import {PoolId} from "@uniswap/v4-core/src/types/PoolId.sol";
 import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
 import {BitMath} from "@uniswap/v4-core/src/libraries/BitMath.sol";
@@ -28,14 +28,10 @@ interface IPyramidWork {
     function snapshot() external view returns(PoolKey memory, GridMath.Range memory, GridMath.Leg[] memory, uint160, uint160, uint160);
     function planner() external view returns(GridMath);
     function marketKey() external view returns(PoolKey memory);
-    function owner() external view returns(address);
     function reviewer() external view returns(address);
     function rebuildGasInput() external view returns(uint256);
     function work(bool claim,uint160 low,uint160 high,uint64 deadline,uint256 revision,uint160 target,bytes calldata route) external returns(PoolKey memory);
-    function fees() external view returns(uint256,uint256);
-    function accountClaim(uint256 x,uint256 y) external;
     function takeFee(bool first,uint256 amount) external;
-    function reinvest(uint256 amount0,uint256 amount1,uint160 low,uint160 high,uint64 deadline,uint256 rev,bytes calldata route) external;
 }
 
 contract PyramidExecutor is ReentrancyGuard {
@@ -86,7 +82,7 @@ contract PyramidExecutor is ReentrancyGuard {
     error Shortfall();
     error InvalidSwap();
     PyramidAuthority public immutable authority;
-    constructor(IPoolManager m,address module,PyramidAuthority control,address feeTreasury){authority=control;if(module.code.length==0)revert Limit();feeSettlement=module;factory=control.factory();manager=m;if(block.chainid!=8453||feeTreasury.code.length==0)revert PyramidFees.UnsupportedChain();treasury=feeTreasury;}
+    constructor(IPoolManager m,address module,PyramidAuthority control){authority=control;if(module.code.length==0)revert Limit();feeSettlement=module;factory=control.factory();manager=m;treasury=control.treasury();}
     receive() external payable {if(msg.sender!=address(manager)&&msg.sender!=wrap(address(0))&&!enrolled[msg.sender])revert Unauthorized();}
     function enroll(address position) external {
         if(msg.sender!=factory)revert Unauthorized();
@@ -127,17 +123,11 @@ contract PyramidExecutor is ReentrancyGuard {
         }
         return (false,false);
     }
-    function claimBases(uint256 stop,uint256 take,uint256 keptX,uint256 keptY,uint256 x,uint256 y,uint160 p) external pure returns(uint256,uint256){
-        uint256 kept=FullMath.mulDiv(keptX,p,1<<32)+FullMath.mulDiv(keptY,1<<160,p);
-        uint256 all=kept+FullMath.mulDiv(x,p,1<<32)+FullMath.mulDiv(y,1<<160,p);
-        if(kept==all)return(stop,take);
-        return (FullMath.mulDivRoundingUp(stop,kept,all),FullMath.mulDivRoundingUp(take,kept,all));
-    }
 
     using StateLibrary for IPoolManager;
     struct Source {uint8 version;address venue;PoolKey key;}
     function wrap(address asset) private pure returns(address){
-        return asset==address(0)?0x4200000000000000000000000000000000000006:asset;
+        return asset==address(0)?BaseConfig.WETH:asset;
     }
 
     function referencePrice(PoolKey memory local,bytes calldata path) public view returns(uint160){
@@ -203,7 +193,7 @@ contract PyramidExecutor is ReentrancyGuard {
     bool transient private localOnly;
     function align(PoolKey calldata k,uint160,uint160 previous,uint32,uint32,bool,
         int24 lowTick,int24 highTick,uint160 ref,bool) external returns(uint160 center){
-        if(!enrolled[msg.sender]||block.chainid!=8453)revert Unauthorized();
+        if(!enrolled[msg.sender]||block.chainid!=BaseConfig.CHAIN)revert Unauthorized();
         PoolId pool=PoolId.wrap(keccak256(abi.encode(k)));
         (uint160 here,int24 tick,,)=manager.getSlot0(pool);
         if(localOnly&&manager.getLiquidity(pool)==0)revert ReferenceChanged();

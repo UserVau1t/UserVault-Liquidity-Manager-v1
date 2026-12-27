@@ -1,15 +1,14 @@
 pragma solidity 0.8.30;
+import {EthereumConfig} from "./EthereumUsdPricing.sol";
 
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {Ownable2Step} from "@openzeppelin/contracts/access/Ownable2Step.sol";
 import {Pausable} from "@openzeppelin/contracts/utils/Pausable.sol";
-import {ReentrancyGuardTransient} from "@openzeppelin/contracts/utils/ReentrancyGuardTransient.sol";
 import {Currency} from "@uniswap/v4-core/src/types/Currency.sol";
 import {PyramidReviewer} from "./PyramidReviewer.sol";
 
 interface IManagedPosition {
     function executor() external view returns(address);
-    function owner() external view returns(address);
 }
 
 import {PyramidFeeReserve} from "./PyramidFeeReserve.sol";
@@ -26,6 +25,7 @@ contract PyramidAuthority is Ownable2Step, Pausable, PyramidFeeReserve {
     mapping(address=>Budget) public budget;
 
     uint256 public maxCharge;
+    uint16 private constant MAX_EXIT_CLAIM_CONVERSION_BPS = 2000;
     struct ExecutionLimits {
         uint16 exitSlip;
         uint16 autoSlip;
@@ -41,9 +41,10 @@ contract PyramidAuthority is Ownable2Step, Pausable, PyramidFeeReserve {
     }
     function conversionBps() public view override returns(uint256){return limits.conversion;}
     function setExecutionLimits(ExecutionLimits calldata terms,uint256 perOperation) external onlyOwner {
-        if(perOperation==0||perOperation>type(uint128).max||terms.exitSlip>=10000||
-           terms.autoSlip>=10000||terms.treasurySlip>=10000||terms.fundingSlip>=10000||
-           terms.conversion>=10000)revert BudgetExceeded();
+        if(perOperation==0||perOperation>type(uint128).max||
+           terms.exitSlip>MAX_EXIT_CLAIM_CONVERSION_BPS||terms.autoSlip>MAX_EXIT_CLAIM_CONVERSION_BPS||
+           terms.conversion>MAX_EXIT_CLAIM_CONVERSION_BPS||terms.treasurySlip>=10000||terms.fundingSlip>=10000)
+            revert BudgetExceeded();
         for(uint256 i;i<4;++i){
            if(terms.rebalance[i]>=10000||(i!=0&&terms.rebalance[i]<terms.rebalance[i-1]))revert BudgetExceeded();
         }
@@ -60,6 +61,7 @@ contract PyramidAuthority is Ownable2Step, Pausable, PyramidFeeReserve {
     uint64 public epoch = 1;
     uint256 public maxPrice;
     event GasLimitsChanged(uint64 indexed generation,uint256 priceLimit,uint256 perOperation);
+
     function setGasLimits(uint256 priceLimit,uint256 perOperation) external onlyOwner {
         if(priceLimit==0||priceLimit>type(uint96).max||perOperation==0||perOperation>type(uint128).max)
             revert BudgetExceeded();
@@ -76,12 +78,15 @@ contract PyramidAuthority is Ownable2Step, Pausable, PyramidFeeReserve {
     event EpochChanged(uint64 epoch);
     event GasSettled(address indexed position,address indexed caller,uint256 ceiling,uint256 paid);
 
-    constructor(address expectedFactory,address multisig,address initialKeeper,address elysiumPricing,
+    address public immutable treasury;
+    constructor(address expectedFactory,address multisig,address initialKeeper,address feeTreasury,
         uint256 priceLimit,uint256 actionLimit,uint256 dayLimit) Ownable(multisig) {
         if(expectedFactory==address(0)||multisig==expectedFactory)revert RoleConflict();
-        if(priceLimit==0||actionLimit!=(block.chainid==1?0.013 ether:0.002 ether)||dayLimit!=0)revert BudgetExceeded();
+        if(block.chainid!=EthereumConfig.CHAIN||feeTreasury==address(0)||feeTreasury==initialKeeper||feeTreasury==expectedFactory||feeTreasury==address(this))revert RoleConflict();
+        treasury=feeTreasury;
+        if(priceLimit==0||priceLimit>type(uint96).max||actionLimit==0||actionLimit>type(uint128).max||dayLimit!=0)revert BudgetExceeded();
         factory=expectedFactory;
-        reviewer=address(new PyramidReviewer(elysiumPricing));
+        reviewer=address(new PyramidReviewer());
         maxPrice=priceLimit;
         maxCharge=actionLimit;
         limits=ExecutionLimits(1000,100,50,50,1500,[uint16(50),200,500,1000]);
@@ -94,7 +99,7 @@ contract PyramidAuthority is Ownable2Step, Pausable, PyramidFeeReserve {
     }
     function _validate(address candidate) private view {
         if(candidate==address(0)||candidate==owner()||candidate==pendingOwner()||candidate==reviewer||
-            candidate==factory||candidate==address(this)||candidate==keeper) revert RoleConflict();
+            candidate==treasury||candidate==factory||candidate==address(this)||candidate==keeper) revert RoleConflict();
     }
     function status() external view returns(address,bool,uint64) {return (keeper,paused(),epoch);}
     function _invalidate() private {emit EpochChanged(++epoch);}

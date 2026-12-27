@@ -13,9 +13,8 @@ import {PyramidExitState} from "./PyramidExitState.sol";
 import {PyramidTariffState} from "../PyramidTariffState.sol";
 import {IPoolManager} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
 import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
-import {PyramidReviewer,PyramidAuthority} from "../PyramidAuthority.sol";
+import {PyramidReviewer} from "../PyramidAuthority.sol";
 interface IMarkPosition {
-    function authority() external view returns(PyramidAuthority);
     function manager() external view returns(IPoolManager);
     function revision() external view returns(uint256);
     function reviewer() external view returns(address);
@@ -25,10 +24,6 @@ interface IMarkPosition {
 }
 interface IMarkExecutor {function referencePrice(PoolKey memory key,bytes calldata path) external view returns(uint160);}
 interface IProtectionLedgerProvider { function protectionLedger() external view returns(PyramidProtectionLedger); }
-interface IArbProtectionClock {
-    function arbBlockNumber() external view returns(uint256);
-    function arbBlockHash(uint256 height) external view returns(bytes32);
-}
 
 contract PyramidProtectionLedger {
     PyramidFeeSettlement public immutable feeSettlement = new PyramidFeeSettlement();
@@ -115,14 +110,6 @@ contract PyramidProtectionLedger {
     mapping(address=>mapping(uint64=>FlowMark)) public flowMarks;
     bytes4 private constant OPEN_POLICY=bytes4(keccak256("PyramidOpeningValuation"));
     error BadMark();
-    function _height() private view returns(uint256 height,bool arb){
-        (bool ok,bytes memory data)=address(100).staticcall{gas:5000}(abi.encodeCall(IArbProtectionClock.arbBlockNumber,()));
-        if(ok&&data.length==32)return(abi.decode(data,(uint256)),true);
-        return(block.number,false);
-    }
-    function _hash(uint256 height,bool arb) private view returns(bytes32){
-        return arb?IArbProtectionClock(address(100)).arbBlockHash(height):blockhash(height);
-    }
 
     bytes4 private constant ACTIVATE=bytes4(keccak256("PyramidActivateValuation"));
 
@@ -185,7 +172,7 @@ contract PyramidProtectionLedger {
         return FullMath.mulDivRoundingUp(v,newNav,oldNav);
     }
     function record(uint256 xb,uint256 yb,uint256 xa,uint256 ya) external {
-        (uint256 height,bool arb)=_height();
+        uint256 height=block.number;
         Cursor storage c=cursors[msg.sender];
         bytes32 id=currentPolicy[msg.sender];
         if(id!=0){
@@ -202,7 +189,7 @@ contract PyramidProtectionLedger {
                 if(cfg.takeBase!=0)adjustedTake[msg.sender]=nextBase(adjustedTake[msg.sender]==0?cfg.takeBase:adjustedTake[msg.sender],oldNav,newNav);
             }
         }
-        flows[msg.sender][c.count++]=Flow(uint64(height),_hash(height-1,arb),xb,yb,xa,ya);
+        flows[msg.sender][c.count++]=Flow(uint64(height),blockhash(height-1),xb,yb,xa,ya);
     }
     function history(address position,uint64 index,uint64 limit) external view returns(Flow[] memory out){
         uint64 count=cursors[position].count;
@@ -211,10 +198,10 @@ contract PyramidProtectionLedger {
         out=new Flow[](limit);
         for(uint64 i;i<limit;++i)out[i]=flows[position][index+i];
     }
-    function _stable() private view returns(address){
+    function _stable() private pure returns(address){
         return BscConfig.USDT;
     }
-    function _wrapped() private view returns(address){
+    function _wrapped() private pure returns(address){
         return BscConfig.WBNB;
     }
     function _quote(address executor,address token,Source memory src,uint256 root) private view returns(uint256){

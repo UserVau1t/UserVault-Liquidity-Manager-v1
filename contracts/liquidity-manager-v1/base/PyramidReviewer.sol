@@ -1,10 +1,9 @@
 pragma solidity 0.8.30;
+import {BaseConfig,BaseUsdPricing} from "./BaseUsdPricing.sol";
 
 import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
 import {Currency} from "@uniswap/v4-core/src/types/Currency.sol";
 import {PoolKey} from "@uniswap/v4-core/src/types/PoolKey.sol";
-
-import {BaseUsdPricing} from "./BaseUsdPricing.sol";
 
 interface IReviewPosition {
 
@@ -27,11 +26,10 @@ contract PyramidReviewer {
     error RateLimit();
     error NotDue();
 
-    constructor(address reserved) {
-        if(block.chainid!=8453 || reserved!=address(0))revert InvalidFeed();
+    constructor() {
         pricing=address(new BaseUsdPricing());
-        stable=0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913;
-        wrapped=0x4200000000000000000000000000000000000006;
+        stable=BaseConfig.USDC;
+        wrapped=BaseConfig.WETH;
         rootRate(address(0));
         rootRate(stable);
     }

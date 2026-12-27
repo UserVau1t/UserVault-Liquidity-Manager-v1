@@ -5,6 +5,7 @@ import {PoolKey} from "@uniswap/v4-core/src/types/PoolKey.sol";
 import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
 import {ReentrancyGuardTransient} from "@openzeppelin/contracts/utils/ReentrancyGuardTransient.sol";
 import {PyramidReviewer} from "./PyramidReviewer.sol";
+import {FeeShares} from "./FeeShares.sol";
 
 interface IFeeFactory {
     function manager() external view returns(IPoolManager);
@@ -46,6 +47,7 @@ abstract contract PyramidFeeReserve is ReentrancyGuardTransient {
             unpaid.push(Due(position,token,amount));
             slotPlusOne[key]=unpaid.length;
         }else unpaid[index-1].amount+=amount;
+        if(token!=address(0))FeeShares.record(token,position,amount);
         IConversionRevenue(IFeeFactory(factory).treasury()).queueFee(position,token,amount);
         emit FeeQueued(position,token,amount);
     }
@@ -59,18 +61,20 @@ abstract contract PyramidFeeReserve is ReentrancyGuardTransient {
         if(index==0||token==stable||quantity==0||quantity>unpaid[index-1].amount||
            minStable==0||expiry<block.timestamp||expiry>block.timestamp+120||path.length<1||path.length>2) revert InvalidFee();
         uint256[2] memory rates=reviewer.rates(position,token,stable);
-        uint256 fair=FullMath.mulDiv(quantity,rates[0],rates[1]);
-        if(fair==0)revert InvalidFee();
         address treasury=IFeeFactory(factory).treasury();
         IConversionRevenue(treasury).mark(position);
         uint256 beforeUsd=Currency.wrap(stable).balanceOf(treasury);
         uint256 beforeAsset=Currency.wrap(token).balanceOfSelf();
-        bytes memory payload=abi.encode(token,quantity,path);
+        uint256 sold=token==address(0)?quantity:
+            FeeShares.redeem(token,position,quantity,unpaid[index-1].amount,beforeAsset);
+        uint256 fair=FullMath.mulDiv(sold,rates[0],rates[1]);
+        if(fair==0)revert InvalidFee();
+        bytes memory payload=abi.encode(token,sold,path);
         expectedCallback=keccak256(payload);
-        result=abi.decode(IFeeFactory(factory).manager().unlock(payload),(uint256));
+        IFeeFactory(factory).manager().unlock(payload);
+        result=Currency.wrap(stable).balanceOf(treasury)-beforeUsd;
         if(expectedCallback!=0||result<minStable||result<fair-FullMath.mulDiv(fair,conversionBps(),10000)||
-           Currency.wrap(stable).balanceOf(treasury)!=beforeUsd+result||
-           Currency.wrap(token).balanceOfSelf()+quantity!=beforeAsset) revert InvalidFee();
+           Currency.wrap(token).balanceOfSelf()<beforeAsset-sold)revert InvalidFee();
         _authorizeConversion(generation);
         unpaid[index-1].amount-=quantity;
         if(unpaid[index-1].amount==0){
@@ -83,7 +87,7 @@ abstract contract PyramidFeeReserve is ReentrancyGuardTransient {
             delete slotPlusOne[key];
         }
         IConversionRevenue(treasury).finishConversion(position,token,quantity,result);
-        emit FeeConverted(position,token,quantity,result);
+        emit FeeConverted(position,token,sold,result);
     }
     function unlockCallback(bytes calldata payload) external returns(bytes memory) {
         (address factory,PyramidReviewer reviewer,)=_feeConfig();

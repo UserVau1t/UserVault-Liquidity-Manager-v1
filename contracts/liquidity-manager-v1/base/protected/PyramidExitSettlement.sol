@@ -1,4 +1,5 @@
 pragma solidity 0.8.30;
+
 import {PyramidExitState} from "../delegate/PyramidExitState.sol";
 import {IPoolManager} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
 import {PoolKey} from "@uniswap/v4-core/src/types/PoolKey.sol";
@@ -6,10 +7,11 @@ import {Currency} from "@uniswap/v4-core/src/types/Currency.sol";
 import {IProtectionLedgerProvider} from "./PyramidProtectionLedger.sol";
 import {PyramidFeeSettlement,PyramidSurplus} from "../PyramidFeeSettlement.sol";
 import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
+import {PyramidReviewer} from "../PyramidAuthority.sol";
+import {NetTransfer} from "../NetTransfer.sol";
 
 interface IWrappedExit {function withdraw(uint256 amount) external;}
 
-import {PyramidReviewer} from "../PyramidAuthority.sol";
 abstract contract PyramidExitSettlement is PyramidExitState {
     event ProtectiveGasSurplus(uint256 amount);
 
@@ -68,9 +70,8 @@ abstract contract PyramidExitSettlement is PyramidExitState {
         uint256[2] memory net=[principal.x+earned.x-spent[0]-spent[2],principal.y+earned.y-spent[1]-spent[3]];
         uint256 out0; uint256 out1;
         if(mode==1){
-            if(net[0]!=0)key.currency0.transfer(owner,net[0]);
-            if(net[1]!=0)key.currency1.transfer(owner,net[1]);
-            out0=net[0];out1=net[1];
+            out0=NetTransfer.send(key.currency0,owner,net[0]);
+            out1=NetTransfer.send(key.currency1,owner,net[1]);
         }else{
             Currency target=mode==2?native:_stable();
             for(uint256 i;i<2;i++){

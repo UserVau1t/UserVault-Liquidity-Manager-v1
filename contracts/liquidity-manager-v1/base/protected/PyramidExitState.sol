@@ -1,4 +1,5 @@
 pragma solidity 0.8.30;
+import {BaseConfig} from "../BaseUsdPricing.sol";
 import {PyramidTariffState} from "../PyramidTariffState.sol";
 import {PoolKey} from "@uniswap/v4-core/src/types/PoolKey.sol";
 import {Currency} from "@uniswap/v4-core/src/types/Currency.sol";
@@ -27,13 +28,8 @@ abstract contract PyramidExitState is PyramidTariffState {
     event ProtectionChanged(uint32 stopBps,uint32 takeBps,uint8 stopPayout,uint8 takePayout,uint256 stopBase,uint256 takeBase);
     event ProtectiveExit(bool indexed stop,uint8 payout,uint256 markUsd,uint256 gasNative,uint256 fee0Used,uint256 fee1Used,uint256 principal0Used,uint256 principal1Used,uint256 paid0,uint256 paid1);
     function exitRules() external view returns(Protection memory){return protection;}
-    function _wrapped() internal view returns(Currency){
-        return Currency.wrap(0x4200000000000000000000000000000000000006);
-    }
-    function _stable() internal view returns(Currency){
-        if(block.chainid==8453)return Currency.wrap(0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913);
-        
-        revert InvalidInput();
+    function _wrapped() internal pure returns(Currency){
+        return Currency.wrap(BaseConfig.WETH);
     }
 
     function _unpackRate(uint128 encoded) private pure returns(uint256){
@@ -45,15 +41,5 @@ abstract contract PyramidExitState is PyramidTariffState {
     function _usd(uint256 a,uint256 b,uint256 mark) internal pure returns(uint256){
         return (a==0?0:FullMath.mulDiv(a,_unpackRate(uint128(mark>>128)),1 ether))
              + (b==0?0:FullMath.mulDiv(b,_unpackRate(uint128(mark)),1 ether));
-    }
-    function _checkTrigger(bool stop,uint256 value) internal view returns(uint8 mode){
-        Protection storage p=protection;
-        if(stop){
-            mode=p.rules.stopPayout;
-            if(mode==0||value>FullMath.mulDiv(p.stopBase,10000-p.rules.stopBps,10000))revert NotDue();
-        }else{
-            mode=p.rules.takePayout;
-            if(mode==0||value<FullMath.mulDivRoundingUp(p.takeBase,10000+uint256(p.rules.takeBps),10000))revert NotDue();
-        }
     }
 }

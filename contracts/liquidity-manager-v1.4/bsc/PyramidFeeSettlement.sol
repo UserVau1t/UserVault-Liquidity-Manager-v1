@@ -1,7 +1,7 @@
 pragma solidity 0.8.30;
+
 import {BscConfig} from "./BscConfig.sol";
 import {BscPancakeRoutes} from "./bsc/BscPancakeRoutes.sol";
-
 import {IPoolManager} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
 import {BalanceDelta} from "@uniswap/v4-core/src/types/BalanceDelta.sol";
 import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
@@ -9,6 +9,8 @@ import {SwapParams} from "@uniswap/v4-core/src/types/PoolOperation.sol";
 import {PoolKey} from "@uniswap/v4-core/src/types/PoolKey.sol";
 import {Currency} from "@uniswap/v4-core/src/types/Currency.sol";
 import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
+import {PyramidReviewer} from "./PyramidAuthority.sol";
+import {NetTransfer} from "./NetTransfer.sol";
 
 interface IWrappedNative {function withdraw(uint256) external;function deposit() external payable;}
 library PyramidSurplus {
@@ -22,7 +24,6 @@ library PyramidSurplus {
         emit WrappedGasSurplus(Currency.unwrap(wrapped),amount);
     }
 }
-import {PyramidReviewer} from "./PyramidAuthority.sol";
 
 interface IFeeRecorder {function recordFee(address position,address token,uint256 amount) external;}
 interface IFeePosition {
@@ -65,7 +66,7 @@ contract PyramidFeeSettlement {
         address stable=BscConfig.USDT;
         if(Currency.unwrap(token)==stable){token.transfer(treasury,service);return;}
         IFeeRecorder reserve=pos.authority();
-        token.transfer(address(reserve),service);
+        service=NetTransfer.send(token,address(reserve),service);
         reserve.recordFee(address(pos),Currency.unwrap(token),service);
     }
     event EarnedFeeCharged(uint256 fee0,uint256 fee1);
@@ -114,7 +115,7 @@ contract PyramidFeeSettlement {
             uint256 service=netInvest[i]/99;
             if(service>invest[i]/100)service=invest[i]/100;
             if(service!=0){
-                pos.takeFee(i==0,service);
+                if(_take(pos,tokens[i],i==0,service)!=service)revert Limit();
                 _service(pos,treasury,tokens[i],service);
             }
             if(netInvest[i]!=0)emit ReinvestServiceFee(address(pos),Currency.unwrap(tokens[i]),netInvest[i]+service,service);
@@ -126,17 +127,19 @@ contract PyramidFeeSettlement {
         for(uint256 i;i<2;++i){
             uint256 gross=remainder[i];
             if(gross==0)continue;
+            gross=_take(pos,tokens[i],i==0,gross);
             uint256 service=gross/100;
-            pos.takeFee(i==0,gross);
             if(service!=0)_service(pos,treasury,tokens[i],service);
-            tokens[i].transfer(pos.owner(),gross-service);
-            refundUsd+=FullMath.mulDiv(gross-service,rates[i],1 ether);
-            emit ReinvestRemainder(address(pos),Currency.unwrap(tokens[i]),gross-service,service);
+            uint256 net=NetTransfer.send(tokens[i],pos.owner(),gross-service);
+            refundUsd+=FullMath.mulDiv(net,rates[i],1 ether);
+            emit ReinvestRemainder(address(pos),Currency.unwrap(tokens[i]),net,service);
         }
         for(uint256 i;i<2;++i){
             uint256 qty=claim[i];
             if(qty==0)continue;
-            pos.takeFee(i==0,qty);
+            uint256 gotFee=_take(pos,tokens[i],i==0,qty);
+            if(t.mode!=3&&gotFee!=qty)revert Limit();
+            qty=gotFee;
             if(t.mode==3){
                 uint256 net=_pay(pos,treasury,tokens[i],qty);
                 claimedUsd+=FullMath.mulDiv(net,rates[i],1 ether);
@@ -156,13 +159,19 @@ contract PyramidFeeSettlement {
         if(amount<t.minClaimOut||investedUsd+claimedUsd+refundUsd<t.minUsd)revert Shortfall();
     }
 
+    function _take(IFeePosition pos,Currency c,bool first,uint256 gross) private returns(uint256) {
+        uint256 beforeAmount=c.balanceOfSelf();
+        pos.takeFee(first,gross);
+        return NetTransfer.credit(c,address(this),beforeAmount,gross);
+    }
+
     function _pay(IFeePosition pos,address treasury,Currency token,uint256 gross) private returns(uint256){
         if(gross==0)return 0;
         uint256 service=gross/100;
         _service(pos,treasury,token,service);
-        token.transfer(pos.owner(),gross-service);
+        uint256 received=NetTransfer.send(token,pos.owner(),gross-service);
         emit ClaimServiceFee(address(pos),Currency.unwrap(token),gross,service);
-        return gross-service;
+        return received;
     }
 
     function wrappedNative() public view returns(Currency){
