@@ -1,5 +1,7 @@
 pragma solidity 0.8.30;
 
+import {ProtocolFee,IProtocolFee} from "../ProtocolFee.sol";
+
 import {BscConfig} from "../BscConfig.sol";
 import {IPoolManager} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
 import {PoolKey} from "@uniswap/v4-core/src/types/PoolKey.sol";
@@ -415,15 +417,17 @@ contract PyramidTariffSettlement is PyramidExitState {
             d.storedFees=previouslyHeld;
             d.earned=reward;
             d.principal=pay;
+            address module=IExitPosition(address(this)).recovery();
+            if(op!=Action.Harvest&&(reward.x|reward.y)!=0)
+                d.feeBps=IProtocolFee(module).protocolFeeBps();
             if(op==Action.Withdraw){
                 d.minimum=a;
                 d.protective=exitData;
                 d.storedPrincipal=Pair(previousIdle.x-idle.x,previousIdle.y-idle.y);
-                d.tariff=_flat(Pair(gross.x-reward.x/100,gross.y-reward.y/100),BscConfig.OPEN_EXIT,lim.tariffRoute);
+                d.tariff=_flat(Pair(gross.x-ProtocolFee.fee(reward.x,d.feeBps),gross.y-ProtocolFee.fee(reward.y,d.feeBps)),BscConfig.OPEN_EXIT,lim.tariffRoute);
             }else if(op==Action.Convert){
-                d.converted=_convert(Pair(reward.x-reward.x/100,reward.y-reward.y/100),arg,p);
+                d.converted=_convert(Pair(ProtocolFee.net(reward.x,d.feeBps),ProtocolFee.net(reward.y,d.feeBps)),arg,p);
             }
-            address module=IExitPosition(address(this)).recovery();
             (bool ok,bytes memory reason)=module.delegatecall(abi.encodeCall(PyramidPayout.distribute,(d)));
             if(!ok)assembly ("memory-safe"){revert(add(reason,32),mload(reason))}
         }else{

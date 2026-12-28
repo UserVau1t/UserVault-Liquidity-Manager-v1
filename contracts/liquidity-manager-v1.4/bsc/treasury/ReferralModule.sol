@@ -7,6 +7,7 @@ interface IReferralLedger {
 }
 
 interface IReferralBook {
+    function referralBps() external view returns(uint16);
     function referrer(address payer) external view returns(address);
     function rootOf(address account) external view returns(address);
 }
@@ -42,6 +43,6 @@ contract ReferralModule is IReferralModule {
         if(existing==address(0)){
             if(book.rootOf(payer)==book.rootOf(parent))revert InvalidReferral();
         }else if(existing!=parent)revert InvalidReferral();
-        return Math.mulDiv(gross,3,20);
+        return Math.mulDiv(gross,book.referralBps(),10000);
     }
 }

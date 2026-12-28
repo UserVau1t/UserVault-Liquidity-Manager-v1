@@ -1,10 +1,14 @@
-# UserVault Liquidity Manager v1.4
+# UserVault Liquidity Manager v1.5
 
 [Browse Pools](https://uservault.fun/app#pools) · [Open Portfolio](https://uservault.fun/app#liquidity) · [User guide](https://uservault.fun/docs) · [How rebalancing works](#how-rebalancing-works) · [Referrals](#referrals)
 
 UserVault lets you provide concentrated liquidity on **Uniswap v4** across five networks. Fund a position with one token or both, choose how to distribute liquidity and decide when the Keeper can rebalance, collect fees or exit.
 
-## What changed in v1.4
+## Fees in v1.5
+
+UserVault charges **3% of the trading fees your position earns**. If you claim 100 USDC in trading fees, you receive 97 USDC before gas. The protocol fee is 3 USDC. [See all fees](#protocol-fees).
+
+## Position management
 
 - [Independent ranges](#set-ranges-and-delays) let you change the inner trigger without moving the concentration boundaries.
 - [Separate delays](#set-ranges-and-delays) let the Keeper wait through short price moves. You can edit both timers on an open position.
@@ -15,11 +19,11 @@ UserVault lets you provide concentrated liquidity on **Uniswap v4** across five 
 
 | Network | Chain ID | Gas token | Protocol fees | Solidity sources |
 | --- | ---: | --- | --- | --- |
-| Elysium | 99901 | HYPE | USDC | [v1.4](./contracts/liquidity-manager-v1.4/elysium) |
-| Robinhood Chain | 4663 | ETH | USDG | [v1.4](./contracts/liquidity-manager-v1.4/robinhood) |
-| BNB Chain (BSC) | 56 | BNB | USDT | [v1.4](./contracts/liquidity-manager-v1.4/bsc) |
-| Base | 8453 | ETH | USDC | [v1.4](./contracts/liquidity-manager-v1/base) |
-| Ethereum | 1 | ETH | USDC | [v1.4](./contracts/liquidity-manager-v1/ethereum) |
+| Elysium | 99901 | HYPE | USDC | [v1.5](./contracts/liquidity-manager-v1.4/elysium) |
+| Robinhood Chain | 4663 | ETH | USDG | [v1.5](./contracts/liquidity-manager-v1.4/robinhood) |
+| BNB Chain (BSC) | 56 | BNB | USDT | [v1.5](./contracts/liquidity-manager-v1.4/bsc) |
+| Base | 8453 | ETH | USDC | [v1.5](./contracts/liquidity-manager-v1/base) |
+| Ethereum | 1 | ETH | USDC | [v1.5](./contracts/liquidity-manager-v1/ethereum) |
 
 [Check deployed contracts by network](https://uservault.fun/docs#on-chain-verification). This repository contains the Solidity sources. The web app and Keeper service run separately.
 
@@ -154,7 +158,7 @@ You can add liquidity, claim fees or withdraw from **Positions**. A partial with
 
 ### Claims and withdrawals
 
-For claims and withdrawals, v1.4 accounts for amounts actually received. If a token deducts a transfer fee, the credited amount can be smaller than the estimate. Review **Paid** in the transaction log and check both wallet balances. Transfer taxes, blocked transfers or unmet minimums can still prevent an operation. Taxed tokens may also fail during deposits or automatic actions.
+For claims and withdrawals, UserVault accounts for amounts actually received. If a token deducts a transfer fee, the credited amount can be smaller than the estimate. Review **Paid** in the transaction log and check both wallet balances. Transfer taxes, blocked transfers or unmet minimums can still prevent an operation. Taxed tokens may also fail during deposits or automatic actions.
 
 If you have trouble withdrawing, contact the [UserVault team on X](https://x.com/UserVauIt) for support.
 
@@ -166,13 +170,13 @@ If you have trouble withdrawing, contact the [UserVault team on X](https://x.com
 | --- | ---: |
 | Open a position | $0.20 |
 | Add liquidity to an existing position | None |
-| Claim manually | 1% of trading fees claimed |
-| Auto-claim or Auto-reinvest | 1% of each share, charged once |
+| Claim manually | 3% of trading fees claimed |
+| Auto-claim or Auto-reinvest | 3% of each share, charged once |
 | Rebalance within the same pool | $0.30 |
-| Withdraw partially or fully, including automated exits | $0.20 + 1% of unclaimed trading fees |
-| Change the pool fee tier by closing and reopening | $0.40 + 1% of unclaimed trading fees at closing |
+| Withdraw partially or fully, including automated exits | $0.20 + 3% of unclaimed trading fees |
+| Change the pool fee tier by closing and reopening | $0.40 + 3% of unclaimed trading fees at closing |
 
-The 1% fee applies only to trading fees earned. It excludes deposits and gains from token price changes. Fixed fees are collected in the selected network’s designated stablecoin.
+The 3% fee applies only to trading fees earned. It excludes deposits and gains from token price changes. Fixed fees are collected in the selected network’s designated stablecoin.
 
 The contract caps each of three settings at **20%** (2,000 basis points) — the conversion limit, automated claim slippage and protective exit slippage. The configured values can be lower. These ceilings do not set your deposit slippage or guarantee a minimum USD payout.
 
@@ -190,7 +194,7 @@ You receive **15% of eligible UserVault protocol fees** paid by wallets you invi
 | --- | ---: | ---: |
 | Open a position on BNB Chain | 0.20 USDT | 0.03 USDT |
 | Add liquidity to that position | 0 USDT | 0 USDT |
-| Manually claim 100 USDC in trading fees on Elysium | 1 USDC | 0.15 USDC |
+| Manually claim 100 USDC in trading fees on Elysium | 3 USDC | 0.45 USDC |
 
 Rewards accrue in the stablecoin of the network where the fee was paid. If the protocol collects a fee in another token, the reward is based on the eligible stablecoin proceeds after conversion. The contract rounds each reward down to the smallest unit of that stablecoin. Fees collected before the referral was recorded do not qualify.
 
@@ -220,7 +224,7 @@ Balances are separate. For example, 6 USDC on Elysium and 4 USDT on BNB Chain ar
 
 ## Contracts
 
-All five networks use the v1.4 manager. Source folders retain their existing paths, including `liquidity-manager-v1` for Base and Ethereum. The [treasury and referral sources](./contracts/referrals-v1.4) are shared. Each network has its own treasury, referral balances and burn reserve.
+All five networks use the v1.5 manager. The [network links](#supported-networks) point to the current sources in their original folders. Each network’s `treasury/` folder contains its treasury, referral and burn reserve contracts. See [deployed addresses](https://uservault.fun/docs#on-chain-verification).
 
 | Component | What it does |
 | --- | --- |
@@ -239,10 +243,10 @@ All five networks use the v1.4 manager. Source folders retain their existing pat
 
 When the treasury receives a protocol fee in stablecoins, it allocates **15% of the eligible amount** to the direct referrer and **5% of the total fee** to the burn reserve. The treasury keeps the rest. Without an eligible referrer, the referral share stays in the treasury. The burn reserve carries fractional units forward to the next allocation.
 
-For a fully eligible **0.20 USDT** opening fee on BNB Chain, **0.03 USDT** goes to the referrer, **0.01 USDT** to the burn reserve and **0.16 USDT** stays in the treasury. If the vault cannot accept a reward, the treasury sets it aside for later credit. Only rewards credited to the vault count toward the claim minimum.
+For a fully eligible **0.20 USDT** opening fee on BNB Chain, **0.03 USDT** goes to the referrer, **0.01 USDT** to the burn reserve and **0.16 USDT** stays in the treasury. Without a referrer, the burn reserve still receives **0.01 USDT** and the treasury keeps **0.19 USDT**. If the vault cannot accept a reward, the treasury sets it aside for later credit. Only rewards credited to the vault count toward the claim minimum.
 
 ### Build notes
 
-The Liquidity Manager sources use Solidity 0.8.30 with one optimizer run. The shared treasury and referral sources use Solidity 0.8.34 with 200 optimizer runs. Both builds target Cancun and use the IR pipeline. The standalone Elysium pricing contracts use Solidity 0.8.30 with 200 optimizer runs and the standard pipeline. Dependencies include OpenZeppelin Contracts 5.4.0, Uniswap v4 Core 1.0.2 and Uniswap v4 Periphery 1.0.4.
+The Liquidity Manager sources use Solidity 0.8.30 with one optimizer run. The treasury and referral sources use Solidity 0.8.34 with 200 optimizer runs. Both builds target Cancun and use the IR pipeline. The standalone Elysium pricing contracts use Solidity 0.8.30 with 200 optimizer runs and the standard pipeline. Dependencies include OpenZeppelin Contracts 5.4.0, Uniswap v4 Core 1.0.2 and Uniswap v4 Periphery 1.0.4.
 
 The manager builds use `viaIR`, Cancun and `metadata.bytecodeHash = "none"`. Resolve relative imports within each network folder. The manager contracts and the delegated settlement code use separate state definitions. Preserve the imports under `delegate/` and `protected/` when building.

@@ -9,8 +9,10 @@ import {PyramidReviewer} from "./PyramidReviewer.sol";
 
 interface IManagedPosition {
     function executor() external view returns(address);
+    function recovery() external view returns(address);
 }
 
+import {ProtocolFee,IProtocolFee} from "./ProtocolFee.sol";
 import {PyramidFeeReserve} from "./PyramidFeeReserve.sol";
 contract PyramidAuthority is Ownable2Step, Pausable, PyramidFeeReserve {
     function _feeConfig() internal view override returns(address,PyramidReviewer,bytes32){
@@ -60,6 +62,24 @@ contract PyramidAuthority is Ownable2Step, Pausable, PyramidFeeReserve {
     bytes32 private immutable cloneHash;
     address public keeper;
     uint64 public epoch = 1;
+    uint16 public constant MAX_PROTOCOL_FEE_BPS=ProtocolFee.MAX_BPS;
+    uint16 public constant PROTOCOL_FEE_STEP_BPS=ProtocolFee.STEP_BPS;
+    error InvalidProtocolFee();
+    event ProtocolFeeChanged(uint16 previousBps,uint16 newBps);
+
+    function protocolFeeBps() public view returns(uint16) {
+        return IProtocolFee(IManagedPosition(factory).recovery()).protocolFeeBps();
+    }
+
+    function setProtocolFeeBps(uint16 next) external onlyOwner {
+        if(next>MAX_PROTOCOL_FEE_BPS||next%PROTOCOL_FEE_STEP_BPS!=0)revert InvalidProtocolFee();
+        IProtocolFee fees=IProtocolFee(IManagedPosition(factory).recovery());
+        uint16 previous=fees.protocolFeeBps();
+        if(next==previous)return;
+        fees.updateProtocolFee(next);
+        _invalidate();
+        emit ProtocolFeeChanged(previous,next);
+    }
     error RoleConflict();
     error InactiveKeeper();
     error InvalidSettlement();

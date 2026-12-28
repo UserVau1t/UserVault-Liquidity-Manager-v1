@@ -1,5 +1,7 @@
 pragma solidity 0.8.30;
 
+import {ProtocolFee,IProtocolFee} from "../ProtocolFee.sol";
+
 import {IPoolManager} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
 import {BalanceDelta} from "@uniswap/v4-core/src/types/BalanceDelta.sol";
 import {ModifyLiquidityParams} from "@uniswap/v4-core/src/types/PoolOperation.sol";
@@ -29,12 +31,21 @@ contract PyramidRecovery is PyramidPayout {
 
     uint256[2] private pendingServiceClaims;
     uint256[2] private pendingLocalService;
+    uint16 private emergencyFeeBps;
+    address private immutable sourceFactory=msg.sender;
+    uint16 public protocolFeeBps=300;
     bool private transient emergencyActive;
     event EmergencyDelivery(address indexed token, uint256 received, uint256 claim,
                             uint256 pendingPrincipal, uint256 pendingFees, uint256 serviceClaim);
     event EmergencyClosed(address indexed beneficiary, uint256 revision, uint256 flatUSDC);
     event ServiceDeferred(address indexed token,uint256 held,uint256 claims);
     event Redeemed(address indexed beneficiary, address indexed token, uint256 claims, uint256 received);
+
+    function updateProtocolFee(uint16 bps) external {
+        if(address(this)!=implementation||msg.sender!=IExitPosition(sourceFactory).authority())revert Unauthorized();
+        if(bps>ProtocolFee.MAX_BPS||bps%ProtocolFee.STEP_BPS!=0)revert InvalidInput();
+        protocolFeeBps=bps;
+    }
 
     function protectiveClose(ExitOrder calldata order, bytes calldata) external returns(uint256 payout) {
         uint256 startGas=gasleft();
@@ -84,6 +95,7 @@ contract PyramidRecovery is PyramidPayout {
         Pair memory earned;
         bool first=!closed;
         if(first) {
+            emergencyFeeBps=IProtocolFee(implementation).protocolFeeBps();
             closed=true;
             delete protection;
             delete keeper;
@@ -117,7 +129,7 @@ contract PyramidRecovery is PyramidPayout {
     {
         uint256 held=side==0?idle.x:idle.y;
         uint256 saved=side==0?fees.x:fees.y;
-        uint256 service=earned/100;
+        uint256 service=ProtocolFee.fee(earned,emergencyFeeBps);
         uint256 direct=fresh-service;
         uint256 feePart=earned-service;
         uint256 delayed=pendingServiceClaims[side];
@@ -150,7 +162,7 @@ contract PyramidRecovery is PyramidPayout {
             }
         }
         if(held!=0 || saved!=0) {
-            uint256 deduction=saved/100;
+            uint256 deduction=ProtocolFee.fee(saved,emergencyFeeBps);
             uint256 toOwner=held+saved-deduction;
             uint256 remaining;
             if(first && Currency.unwrap(c)==ElysiumConfig.USDC && flat<ElysiumConfig.OPEN_EXIT) {

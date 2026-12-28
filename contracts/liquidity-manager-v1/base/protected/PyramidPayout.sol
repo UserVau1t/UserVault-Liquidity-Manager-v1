@@ -6,6 +6,7 @@ import {IPoolManager} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
 import {Currency} from "@uniswap/v4-core/src/types/Currency.sol";
 import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
 import {TransientStateLibrary} from "@uniswap/v4-core/src/libraries/TransientStateLibrary.sol";
+import {ProtocolFee} from "../ProtocolFee.sol";
 import {NetTransfer} from "../NetTransfer.sol";
 import {BaseConfig} from "../BaseUsdPricing.sol";
 
@@ -32,6 +33,7 @@ abstract contract PyramidPayout is PyramidExitSettlement {
         Pair earned;
         Pair tariff;
         Pair converted;
+        uint16 feeBps;
         bytes protective;
     }
 
@@ -52,7 +54,7 @@ abstract contract PyramidPayout is PyramidExitSettlement {
     }
 
     function _split(uint256 principal, uint256 earned, uint256 idlePart, uint256 held,
-                    uint256 loss, uint256 tariff)
+                    uint256 loss, uint256 tariff, uint16 bps)
         private pure returns (uint256, uint256, uint256)
     {
         if (loss != 0) {
@@ -62,7 +64,7 @@ abstract contract PyramidPayout is PyramidExitSettlement {
             earned -= onFees;
             principal -= loss - onFees;
         }
-        uint256 service = earned / 100;
+        uint256 service = ProtocolFee.fee(earned,bps);
         earned -= service;
         uint256 fromFees = tariff < earned ? tariff : earned;
         return (principal - (tariff - fromFees), earned - fromFees, service);
@@ -95,13 +97,13 @@ abstract contract PyramidPayout is PyramidExitSettlement {
         Pair memory service;
         if (d.op == Action.Convert) {
             if ((dx | dy) != 0) revert Slippage();
-            service = Pair(d.earned.x / 100, d.earned.y / 100);
+            service = Pair(ProtocolFee.fee(d.earned.x,d.feeBps), ProtocolFee.fee(d.earned.y,d.feeBps));
             reward = d.converted;
         } else {
             (pay.x, reward.x, service.x) = _split(d.principal.x, d.earned.x, d.storedPrincipal.x,
-                d.storedFees.x, dx, d.tariff.x);
+                d.storedFees.x, dx, d.tariff.x, d.feeBps);
             (pay.y, reward.y, service.y) = _split(d.principal.y, d.earned.y, d.storedPrincipal.y,
-                d.storedFees.y, dy, d.tariff.y);
+                d.storedFees.y, dy, d.tariff.y, d.feeBps);
         }
         if ((service.x | service.y) != 0) pos.sendService(service.x, service.y);
         if (d.protective.length != 0) {

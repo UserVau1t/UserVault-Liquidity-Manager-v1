@@ -2,7 +2,6 @@ pragma solidity 0.8.34;
 
 import {IERC20,SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {IERC20Metadata} from "@openzeppelin/contracts/token/ERC20/extensions/IERC20Metadata.sol";
-import {Ownable,Ownable2Step} from "@openzeppelin/contracts/access/Ownable2Step.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 
@@ -149,6 +148,31 @@ interface IPosition {
 interface IBridge is IBurnDestination {
     function destinationToken() external view returns(address);
     function refundTo() external view returns(address);
+}
+
+contract FixedDepositBridge is IBridge {
+    using Funds for IERC20;
+    address public immutable stable;
+    address public immutable sourceReserve;
+    uint256 public constant destinationChainId=99901;
+    address public constant destinationToken=0xb47c4C8F73F009CC0C0d3f92B388d13E293F0B65;
+    address public immutable destinationReserve;
+    address public immutable depositAddress;
+
+    constructor(address source,address token,address beneficiary,address depositTarget){
+        if(block.chainid==destinationChainId||source.code.length==0||token.code.length==0||
+           beneficiary==address(0)||depositTarget==address(0)||depositTarget==source||depositTarget==address(this)||depositTarget==token)revert Invalid();
+        stable=token; sourceReserve=source; destinationReserve=beneficiary; depositAddress=depositTarget;
+    }
+    function refundTo() external view returns(address){return sourceReserve;}
+    function deposit(uint256 amount) external {
+        if(msg.sender!=sourceReserve)revert Invalid();
+        IERC20 asset=IERC20(stable);
+        uint256 prior=asset.balanceOf(address(this));
+        SafeERC20.safeTransferFrom(asset,msg.sender,address(this),amount);
+        asset.pay(depositAddress,amount);
+        if(asset.balanceOf(address(this))!=prior)revert Invalid();
+    }
 }
 
 contract BurnReserve is ReentrancyGuard {
@@ -319,6 +343,18 @@ abstract contract Revenue is ReentrancyGuard {
         burnReserve=new BurnReserve(coin,burnChain);
     }
     function _admin() internal view virtual returns(address);
+    uint16 public constant MAX_REFERRAL_BPS=2500;
+    uint16 public constant MAX_BURN_BPS=2000;
+    uint16 public referralBps=1500;
+    uint16 public burnBps=500;
+    event RevenueSharesChanged(uint16 referralBps,uint16 burnBps);
+
+    function setRevenueShares(uint16 referral,uint16 burn) external onlyAdmin nonReentrant {
+        if(referral>MAX_REFERRAL_BPS||burn>MAX_BURN_BPS)revert Invalid();
+        referralBps=referral;
+        burnBps=burn;
+        emit RevenueSharesChanged(referral,burn);
+    }
     modifier onlyAdmin(){
         if(msg.sender!=_admin()||msg.sender==operator)revert Invalid();
         _;
@@ -357,7 +393,7 @@ abstract contract Revenue is ReentrancyGuard {
         if(factories[msg.sender].codeHash==0||factories[msg.sender].codeHash!=msg.sender.codehash)revert Invalid();
         _bind(payer,parent);
     }
-    function _bind(address payer,address parent) private {
+    function _bind(address payer,address parent) internal {
         if(parent==address(0)||payer==address(0)||parent==payer||parent==address(this)||
            parent==address(burnReserve)||parent==address(referralVault)||retiredVault[parent]||
            parent==address(referralVault.module()))revert Invalid();
@@ -413,10 +449,10 @@ abstract contract Revenue is ReentrancyGuard {
     }
     function _split(address source,address payer,uint256 gross,uint256 eligible) private {
         address parent=eligible==0?address(0):referrer[payer];
-        uint256 rem=gross%20+burnRemainder;
-        uint256 burn=gross/20+rem/20;
-        burnRemainder=rem%20;
-        uint256 reward=parent==address(0)?0:Math.mulDiv(eligible,3,20);
+        uint256 rem=mulmod(gross,burnBps,10000)+burnRemainder;
+        uint256 burn=Math.mulDiv(gross,burnBps,10000)+rem/10000;
+        burnRemainder=rem%10000;
+        uint256 reward=parent==address(0)?0:Math.mulDiv(eligible,referralBps,10000);
         if(reward!=0){
             try this.postCredit{gas:300000}(payer,parent,eligible,reward) {} catch {
                 reserved+=reward;
@@ -490,10 +526,21 @@ contract ProtocolTreasury is Revenue {
     using SafeERC20 for IERC20;
     address public immutable owner;
     event TreasuryWithdrawal(address indexed currency,address indexed recipient,uint256 amount);
-    constructor(uint256 id,IERC20 coin,uint8 decimals,address keeper,uint256 burnChain,address admin)
+    constructor(uint256 id,IERC20 coin,uint8 decimals,address keeper,uint256 burnChain,address admin,address[] memory previousPayers)
         Revenue(id,coin,decimals,keeper,burnChain) {
         if(admin==address(0)||admin==keeper)revert Invalid();
         owner=admin;
+        Revenue previous=Revenue(0x0A94d2a8d8099974D6C1B8b4E59A87430425e4EB);
+        if(id!=99901||
+           address(previous).codehash!=0x9fd35f66d4e7f88d4d6172c4a5c2d2d1633eae456ddd4511e9b99e192285dce0||
+           previous.stable()!=coin)revert Invalid();
+        address last;
+        for(uint256 i;i<previousPayers.length;++i){
+            address payer=previousPayers[i];
+            if(payer<=last)revert Invalid();
+            _bind(payer,previous.referrer(payer));
+            last=payer;
+        }
     }
     function _admin() internal view override returns(address){return owner;}
     receive() external payable {}
@@ -515,16 +562,4 @@ contract ProtocolTreasury is Revenue {
         }
         emit TreasuryWithdrawal(currency,recipient,amount);
     }
-}
-
-contract BnbTreasury is Revenue,Ownable2Step {
-    event Withdrawn(address indexed recipient,uint256 amount);
-    constructor(uint256 id,IERC20 coin,uint8 decimals,address keeper,uint256 burnChain,address admin)
-        Revenue(id,coin,decimals,keeper,burnChain) Ownable(admin) {if(admin==keeper)revert Invalid();}
-    function _admin() internal view override returns(address){return owner();}
-    function withdraw(uint256 amount) external onlyOwner nonReentrant {
-        _withdraw(msg.sender,amount);
-        emit Withdrawn(msg.sender,amount);
-    }
-    function renounceOwnership() public pure override {revert Invalid();}
 }

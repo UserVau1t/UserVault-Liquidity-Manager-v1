@@ -1,5 +1,7 @@
 pragma solidity 0.8.30;
 
+import {ProtocolFee,IProtocolFee} from "./ProtocolFee.sol";
+
 import {BaseConfig} from "./BaseUsdPricing.sol";
 import {IPoolManager} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
 import {BalanceDelta} from "@uniswap/v4-core/src/types/BalanceDelta.sol";
@@ -26,6 +28,7 @@ library PyramidSurplus {
 
 interface IFeeRecorder {function recordFee(address position,address token,uint256 amount) external;}
 interface IFeePosition {
+    function recovery() external view returns(address);
     function marketKey() external view returns(PoolKey memory);
     function authority() external view returns(IFeeRecorder);
     function treasury() external view returns(address);
@@ -101,8 +104,9 @@ contract PyramidFeeSettlement {
         uint256 claimedUsd;
         uint256[2] memory netInvest;
         uint256[2] memory remainder;
+        uint16 bps=IProtocolFee(pos.recovery()).protocolFeeBps();
         for(uint256 i;i<2;++i){
-            netInvest[i]=invest[i]-invest[i]/100;
+            netInvest[i]=ProtocolFee.net(invest[i],bps);
         }
         if(netInvest[0]!=0||netInvest[1]!=0){
             (uint256 left0,uint256 left1)=pos.reinvest(netInvest[0],netInvest[1],t.low,t.high,t.deadline,t.revision+1,"");
@@ -110,8 +114,7 @@ contract PyramidFeeSettlement {
         }
         if(netInvest[0]!=0||netInvest[1]!=0)emit Reinvested(address(pos),netInvest[0],netInvest[1]);
         for(uint256 i;i<2;++i){
-            uint256 service=netInvest[i]/99;
-            if(service>invest[i]/100)service=invest[i]/100;
+            uint256 service=ProtocolFee.reinvestFee(netInvest[i],invest[i],bps);
             if(service!=0){
                 if(_take(pos,tokens[i],i==0,service)!=service)revert Limit();
                 _service(pos,treasury,tokens[i],service);
@@ -126,7 +129,7 @@ contract PyramidFeeSettlement {
             uint256 gross=remainder[i];
             if(gross==0)continue;
             gross=_take(pos,tokens[i],i==0,gross);
-            uint256 service=gross/100;
+            uint256 service=ProtocolFee.fee(gross,bps);
             if(service!=0)_service(pos,treasury,tokens[i],service);
             uint256 net=NetTransfer.send(tokens[i],pos.owner(),gross-service);
             refundUsd+=FullMath.mulDiv(net,rates[i],1 ether);
@@ -139,7 +142,7 @@ contract PyramidFeeSettlement {
             if(t.mode!=3&&gotFee!=qty)revert Limit();
             qty=gotFee;
             if(t.mode==3){
-                uint256 net=_pay(pos,treasury,tokens[i],qty);
+                uint256 net=_pay(pos,treasury,tokens[i],qty,bps);
                 claimedUsd+=FullMath.mulDiv(net,rates[i],1 ether);
             }else{
                 uint256 got=_convert(manager,tokens[i],target,qty,paths[i]);
@@ -151,7 +154,7 @@ contract PyramidFeeSettlement {
 
             amount=FullMath.mulDiv(t.mode==4?investedUsd+refundUsd:claimedUsd,1 ether,t.payoutRate);
         }else{
-            amount=_pay(pos,treasury,target,amount);
+            amount=_pay(pos,treasury,target,amount,bps);
             claimedUsd=FullMath.mulDiv(amount,t.payoutRate,1 ether);
         }
         if(amount<t.minClaimOut||investedUsd+claimedUsd+refundUsd<t.minUsd)revert Shortfall();
@@ -163,9 +166,9 @@ contract PyramidFeeSettlement {
         return NetTransfer.credit(c,address(this),beforeAmount,gross);
     }
 
-    function _pay(IFeePosition pos,address treasury,Currency token,uint256 gross) private returns(uint256){
+    function _pay(IFeePosition pos,address treasury,Currency token,uint256 gross,uint16 bps) private returns(uint256){
         if(gross==0)return 0;
-        uint256 service=gross/100;
+        uint256 service=ProtocolFee.fee(gross,bps);
         _service(pos,treasury,token,service);
         uint256 received=NetTransfer.send(token,pos.owner(),gross-service);
         emit ClaimServiceFee(address(pos),Currency.unwrap(token),gross,service);
