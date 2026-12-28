@@ -9,7 +9,7 @@ UserVault lets you provide concentrated liquidity on **Uniswap v4** across five 
 - [Independent ranges](#set-ranges-and-delays) let you change the inner trigger without moving the concentration boundaries.
 - [Separate delays](#set-ranges-and-delays) let the Keeper wait through short price moves. You can edit both timers on an open position.
 - [Portfolio](#portfolio) uses the same Reviewer pricing method at opening and for the current valuation.
-- [Claims and exits](#claims-and-recovery) account for actual receipts. A contract-level emergency exit can deliver each side separately or issue a claim for later redemption.
+- [Claims and withdrawals](#claims-and-withdrawals) account for the amounts you actually receive.
 
 ## Supported networks
 
@@ -150,21 +150,15 @@ Both strategies support automation. Use **Edit automation** to choose which acti
 - **Auto-rebalance** rebuilds the range using the available token balances. It does not force a swap to equalize the two sides. Paying fees or gas can still require a conversion.
 - **Stop Loss and Take Profit** use the position’s USD value, including accrued fees. The Keeper [checks again](https://uservault.fun/docs#protection) at least 30 seconds after detecting a trigger. If the condition still holds, it can submit a full withdrawal. Execution and the final payout are not guaranteed.
 
-You can add liquidity, claim fees or withdraw from **Positions**. A partial withdrawal also pays out **all unclaimed trading fees**. Choose **100%** to close the position. The owner can withdraw directly through the position contract even when automation is paused.
+You can add liquidity, claim fees or withdraw from **Positions**. A partial withdrawal also pays out **all unclaimed trading fees**. Choose **100%** to close the position. You can still use **Withdraw** while automation is paused.
 
-### Claims and recovery
+### Claims and withdrawals
 
 For claims and withdrawals, v1.4 accounts for amounts actually received. If a token deducts a transfer fee, the credited amount can be smaller than the estimate. Review **Paid** in the transaction log and check both wallet balances. Transfer taxes, blocked transfers or unmet minimums can still prevent an operation. Taxed tokens may also fail during deposits or automatic actions.
 
-1. Use **Withdraw** for a normal partial or full exit. If it fails, keep the network, position address and transaction hash. Contact UserVault through the support links on the official site for help with the recovery steps.
-2. Only the position owner can call `emergencyWithdraw` on their own **position address**. This full exit is available through the contract. It has no regular Portfolio button and requires no administrator approval. Check the position’s `owner()`, `factory()` and `revision()` before signing.
-3. The call requires current price bounds, the current revision, a deadline, an empty tariff route and minimum receipts for both tokens. Simulate the call first. A minimum above the immediate token payment can cause a revert even if the remainder could be issued as a claim.
-4. A successful emergency exit closes the position and disables its automation. Each side is handled separately. If direct delivery from the PoolManager fails, the owner can receive an **ERC-6909 claim** for that currency. A claim is a right to redeem later. It is not a token payment to the wallet.
-5. Check `EmergencyDelivery` for each token and `EmergencyClosed` for the close. For an ERC-6909 balance, verify the recovery address with `recovery()` on the position. When transfers work again, the holder can authorize the recovery contract for the claim amount and call `redeem`. Any local amounts still held by the position can be retried there. Recovery depends on the pool and token contracts allowing settlement.
+If you have trouble withdrawing, contact the [UserVault team on X](https://x.com/UserVauIt) for support.
 
-The 1% protocol fee still applies to earned fees. An emergency exit collects up to the $0.20 fixed fee only from the available fee stablecoin in the pair. It does not swap another token to cover a shortfall.
-
-[Manage and withdraw](https://uservault.fun/docs#positions) · [Verify recovery contracts](https://uservault.fun/docs#on-chain-verification)
+[Manage and withdraw](https://uservault.fun/docs#positions)
 
 ## Protocol fees
 
@@ -231,7 +225,7 @@ All five networks use the v1.4 manager. Source folders retain their existing pat
 | Component | What it does |
 | --- | --- |
 | `PyramidPosition` | Opens positions and handles deposits, withdrawals and changes to automation settings. |
-| `PyramidRecovery` | Handles owner-initiated emergency exits and redemption of ERC-6909 claims. |
+| `PyramidRecovery` | Position recovery module. |
 | `NetTransfer`, `PyramidPayout` and `FeeShares` | Measure actual receipts and allocate principal and earned fees. |
 | `PyramidMath` | Plans liquidity across the selected range. The `nearPct` field selects Dynamic Curve at 1–99 and Dynamic Spot at 100. |
 | `PyramidExecutor` | Executes automated actions and handles referred openings through the factory. |
