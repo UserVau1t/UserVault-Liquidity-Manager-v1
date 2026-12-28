@@ -1,35 +1,36 @@
-# UserVault Liquidity Manager v1.5
+# UserVault Liquidity Manager
+
+UserVault helps liquidity providers manage **Uniswap v4** positions across **Elysium, Robinhood Chain, BNB Chain, Base and Ethereum**. You decide where to place your liquidity, when to move it and what to do with the trading fees you earn. UserVault can carry out those decisions while the app is closed.
 
 [Browse Pools](https://uservault.fun/app#pools) · [Open Portfolio](https://uservault.fun/app#liquidity) · [User guide](https://uservault.fun/docs) · [How rebalancing works](#how-rebalancing-works) · [Referrals](#referrals)
 
-UserVault lets you provide concentrated liquidity on **Uniswap v4** across five networks. Fund a position with one token or both, choose how to distribute liquidity and decide when the Keeper can rebalance, collect fees or exit.
+## Why manage liquidity actively?
 
-## Fees in v1.5
+When traders swap against your liquidity, you earn a share of the pool’s trading fees. Concentrating more of your deposit near the current price can increase your share while the price stays in that range. If the price moves beyond all the liquidity you provided, you stop earning fees until it returns or you move the position.
 
-UserVault charges **3% of the trading fees your position earns**. If you claim 100 USDC in trading fees, you receive 97 USDC before gas. The protocol fee is 3 USDC. [See all fees](#protocol-fees).
+UserVault lets you separate **where you concentrate liquidity** from **when you rebalance**. For example, you can keep most of your ETH/USDC liquidity close to the market price and spread the rest over a wider range. A brief price spike can pass without moving the position. If the price stays beyond your chosen threshold, the Keeper can recenter the liquidity under your rules.
 
 ## Position management
 
-- [Independent ranges](#set-ranges-and-delays) let you change the inner trigger without moving the concentration boundaries.
-- [Separate delays](#set-ranges-and-delays) let the Keeper wait through short price moves. You can edit both timers on an open position.
-- [Portfolio](#portfolio) uses the same Reviewer pricing method at opening and for the current valuation.
-- [Claims and withdrawals](#claims-and-withdrawals) account for the amounts you actually receive.
+- **Find and fund a position.** [Pools](#pools) lets you compare liquidity, volume and trading fees. Swap tokens on the same network or across supported networks, then fund a position with one token or both.
+- **Choose what to automate.** The Keeper monitors prices and submits transactions for the actions you enable. You can set separate [rebalance delays](#set-ranges-and-delays), collect or reinvest earnings, and use Stop Loss or Take Profit to exit. You can change these rules on an open position.
+- **See the overall result.** [Portfolio](#portfolio) brings your open positions together across all five networks. Compare trading fees with profit and loss (P&L) to see how token prices and costs affect your returns.
 
 ## Supported networks
 
 | Network | Chain ID | Gas token | Protocol fees | Solidity sources |
 | --- | ---: | --- | --- | --- |
-| Elysium | 99901 | HYPE | USDC | [v1.5](./contracts/liquidity-manager-v1.4/elysium) |
-| Robinhood Chain | 4663 | ETH | USDG | [v1.5](./contracts/liquidity-manager-v1.4/robinhood) |
-| BNB Chain (BSC) | 56 | BNB | USDT | [v1.5](./contracts/liquidity-manager-v1.4/bsc) |
-| Base | 8453 | ETH | USDC | [v1.5](./contracts/liquidity-manager-v1/base) |
-| Ethereum | 1 | ETH | USDC | [v1.5](./contracts/liquidity-manager-v1/ethereum) |
+| Elysium | 99901 | HYPE | USDC | [View source](./contracts/liquidity-manager-v1.4/elysium) |
+| Robinhood Chain | 4663 | ETH | USDG | [View source](./contracts/liquidity-manager-v1.4/robinhood) |
+| BNB Chain (BSC) | 56 | BNB | USDT | [View source](./contracts/liquidity-manager-v1.4/bsc) |
+| Base | 8453 | ETH | USDC | [View source](./contracts/liquidity-manager-v1/base) |
+| Ethereum | 1 | ETH | USDC | [View source](./contracts/liquidity-manager-v1/ethereum) |
 
 [Check deployed contracts by network](https://uservault.fun/docs#on-chain-verification). This repository contains the Solidity sources. The web app and Keeper service run separately.
 
 ## Choose a distribution
 
-**Dynamic Curve** concentrates a share of each token near the center and spreads the rest across progressively smaller steps. **Dynamic Spot** provides a continuous band on each funded side. [Switch between the two previews](https://uservault.fun/docs#liquidity-manager).
+**Dynamic Curve** concentrates a share of each token near the center and spreads the rest across progressively smaller steps. **Dynamic Spot** provides a continuous band on each funded side. [Switch between the two previews](https://uservault.fun/docs#ranges).
 
 ### Same deposit, two strategies
 
