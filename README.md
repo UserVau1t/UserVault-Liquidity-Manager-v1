@@ -1,5 +1,7 @@
 # UserVault Liquidity Manager
 
+**$USER token contract** (Robinhood Chain) · `0x2e24818d93adea33695e6b3682b7231105b7ec50`
+
 UserVault helps liquidity providers manage **Uniswap v4** positions across **Elysium, Robinhood Chain, BNB Chain, Base and Ethereum**. You decide where to place your liquidity, when to move it and what to do with the trading fees you earn. UserVault can carry out those decisions while the app is closed.
 
 [Browse Pools](https://uservault.fun/app#pools) · [Open Portfolio](https://uservault.fun/app#liquidity) · [User guide](https://uservault.fun/docs) · [How rebalancing works](#how-rebalancing-works) · [Referrals](#referrals)
