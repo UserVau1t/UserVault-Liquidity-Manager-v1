@@ -2,7 +2,7 @@
 
 **$USER token contract** (Robinhood Chain) · `0x2e24818d93adea33695e6b3682b7231105b7ec50`
 
-UserVault helps liquidity providers manage **Uniswap v4** positions across **Elysium, Robinhood Chain, BNB Chain, Base and Ethereum**. You decide where to place your liquidity, when to move it and what to do with the trading fees you earn. UserVault can carry out those decisions while the app is closed.
+UserVault helps liquidity providers manage **Uniswap v4** positions across **Elysium, Robinhood Chain, BNB Chain, Base, Ethereum and Arc Mainnet**. You decide where to place your liquidity, when to move it and what to do with the trading fees you earn. UserVault can carry out those decisions while the app is closed.
 
 [Browse Pools](https://uservault.fun/app#pools) · [Open Portfolio](https://uservault.fun/app#liquidity) · [User guide](https://uservault.fun/docs) · [How rebalancing works](#how-rebalancing-works) · [Referrals](#referrals)
 
@@ -16,7 +16,7 @@ UserVault lets you separate **where you concentrate liquidity** from **when you 
 
 - **Find and fund a position.** [Pools](#pools) lets you compare liquidity, volume and trading fees. Swap tokens on the same network or across supported networks, then fund a position with one token or both.
 - **Choose what to automate.** The Keeper monitors prices and submits transactions for the actions you enable. You can set separate [rebalance delays](#set-ranges-and-delays), collect or reinvest earnings, and use Stop Loss or Take Profit to exit. You can change these rules on an open position.
-- **See the overall result.** [Portfolio](#portfolio) brings your open positions together across all five networks. Compare trading fees with profit and loss (P&L) to see how token prices and costs affect your returns.
+- **See the overall result.** [Portfolio](#portfolio) brings your open positions together across all six networks. Compare trading fees with profit and loss (P&L) to see how token prices and costs affect your returns.
 
 ## Supported networks
 
@@ -27,6 +27,9 @@ UserVault lets you separate **where you concentrate liquidity** from **when you 
 | BNB Chain (BSC) | 56 | BNB | USDT | [View source](./contracts/liquidity-manager-v1.4/bsc) |
 | Base | 8453 | ETH | USDC | [View source](./contracts/liquidity-manager-v1/base) |
 | Ethereum | 1 | ETH | USDC | [View source](./contracts/liquidity-manager-v1/ethereum) |
+| Arc Mainnet | 5042 | USDC | USDC | [View source](./contracts/liquidity-manager-v1.4/arc) |
+
+On **Arc Mainnet**, select **Arc** in Pools or Portfolio. Leave some USDC in your wallet for gas. For auto-claims, choose **USDC** or **Pair tokens**.
 
 [Check deployed contracts by network](https://uservault.fun/docs#on-chain-verification). This repository contains the Solidity sources. The web app and Keeper service run separately.
 
@@ -143,7 +146,7 @@ Check both token addresses and **Pool fee (%)**. For example, if ETH/USDG has a 
 
 ## Portfolio
 
-[Portfolio](https://uservault.fun/app#liquidity) shows open positions across all five networks. Review combined P&L, fees earned by network and fee APR. Share the portfolio card for the overall result or use **Share** on a position for its individual card. Switch to the position’s network to manage it.
+[Portfolio](https://uservault.fun/app#liquidity) shows open positions across all six networks. Review combined P&L, fees earned by network and fee APR. Share the portfolio card for the overall result or use **Share** on a position for its individual card. Switch to the position’s network to manage it.
 
 The opening and current values use the on-chain Reviewer’s USD prices. The Keeper refreshes the shared price cache every minute for open positions, including positions with automation disabled. A delayed or unavailable quote can delay the display. The pool price still determines the token amounts in each band.
 
@@ -187,7 +190,7 @@ Network gas and swap costs are separate. Keeper gas reimbursement for rebalances
 
 ## Referrals
 
-Referrals are available to everyone on Elysium, Robinhood Chain, BNB Chain, Base and Ethereum.
+Referrals are available to everyone on Elysium, Robinhood Chain, BNB Chain, Base, Ethereum and Arc Mainnet.
 
 ### What you earn
 
@@ -201,7 +204,7 @@ You receive **15% of eligible UserVault protocol fees** paid by wallets you invi
 
 Rewards accrue in the stablecoin of the network where the fee was paid. If the protocol collects a fee in another token, the reward is based on the eligible stablecoin proceeds after conversion. The contract rounds each reward down to the smallest unit of that stablecoin. Fees collected before the referral was recorded do not qualify.
 
-### One link across five networks
+### One link across six networks
 
 1. **Share your link.** Connect your receiving wallet and choose **Referrals → Copy link** in the top-left menu. You can also use **Share** on a position to create a PnL card. Its QR code and the link behind the X Card lead to UserVault with your referral. Both expose your public wallet address.
 2. **Accept an invitation.** Open the link, connect the wallet you plan to use and check the referrer shown near **Create position**. The first successful referred opening records the link on that network. Visiting the site, approving a token or cancelling the opening does not bind a wallet.
@@ -220,6 +223,7 @@ Open **Referrals** without signing a message. **Total referrals** counts unique 
 | BNB Chain | 10 USDT | BNB |
 | Base | 10 USDC | ETH |
 | Ethereum | 10 USDC | ETH |
+| Arc Mainnet | 10 USDC | USDC |
 
 Balances are separate. For example, 6 USDC on Elysium and 4 USDT on BNB Chain are both below the minimum. Once a balance qualifies, use the network selector in **Referrals**, choose **Claim rewards** and confirm the transaction in your wallet. The contract pays the entire available balance on that network to the connected wallet. You pay network gas. Position auto-claim settings do not affect referral rewards.
 
@@ -227,7 +231,7 @@ Balances are separate. For example, 6 USDC on Elysium and 4 USDT on BNB Chain ar
 
 ## Contracts
 
-All five networks use the v1.5 manager. The [network links](#supported-networks) point to the current sources in their original folders. Each network’s `treasury/` folder contains its treasury, referral and burn reserve contracts. See [deployed addresses](https://uservault.fun/docs#on-chain-verification).
+All six networks use the v1.5 manager. The [network links](#supported-networks) point to the current sources in their original folders. Each network’s `treasury/` folder contains its treasury, referral and burn reserve contracts. See [deployed addresses](https://uservault.fun/docs#on-chain-verification).
 
 | Component | What it does |
 | --- | --- |
@@ -238,15 +242,15 @@ All five networks use the v1.5 manager. The [network links](#supported-networks)
 | `PyramidExecutor` | Executes automated actions and handles referred openings through the factory. |
 | `PyramidAuthority` and `PyramidReviewer` | Enforce Keeper permissions, execution limits and on-chain checks for prices and exit conditions. |
 | `PyramidFeeReserve` | Tracks protocol fees awaiting conversion and reports the stablecoin proceeds to the treasury. |
-| `ProtocolTreasury` and `BnbTreasury` | Record referral relationships and split incoming protocol fees. Elysium, Robinhood, Base and Ethereum use `ProtocolTreasury`. BNB Chain uses `BnbTreasury`. |
+| `ProtocolTreasury` and `BnbTreasury` | Record referral relationships and split incoming protocol fees. Elysium, Robinhood, Base, Ethereum and Arc use `ProtocolTreasury`. BNB Chain uses `BnbTreasury`. |
 | `ReferralModule` and `ReferralVault` | The module checks the referral and calculates the reward. The vault records balances and pays claims. |
-| `BurnReserve` | Holds the share reserved for burning. The reserve collects funds locally. Cross-chain delivery to Elysium is currently paused. |
+| `BurnReserve` | Holds the share of protocol fees allocated to Burn. On Arc, the reserve collects USDC for conversion and delivery as USDG to the [Burn contract on Robinhood Chain](https://uservault.fun/docs#burn). |
 
 ### How the treasury splits fees
 
-When the treasury receives a protocol fee in stablecoins, it allocates **15% of the eligible amount** to the direct referrer and **5% of the total fee** to the burn reserve. The treasury keeps the rest. Without an eligible referrer, the referral share stays in the treasury. The burn reserve carries fractional units forward to the next allocation.
+When the treasury receives a protocol fee in stablecoins, it allocates **15% of the eligible amount** to the direct referrer and **10% of the total fee** to the burn reserve. The treasury keeps the rest. Without an eligible referrer, the referral share stays in the treasury. The burn reserve carries fractional units forward to the next allocation.
 
-For a fully eligible **0.20 USDT** opening fee on BNB Chain, **0.03 USDT** goes to the referrer, **0.01 USDT** to the burn reserve and **0.16 USDT** stays in the treasury. Without a referrer, the burn reserve still receives **0.01 USDT** and the treasury keeps **0.19 USDT**. If the vault cannot accept a reward, the treasury sets it aside for later credit. Only rewards credited to the vault count toward the claim minimum.
+For a **0.20 USDC** opening fee on Arc, an eligible referrer receives **0.03 USDC**, the burn reserve receives **0.02 USDC** and the treasury keeps **0.15 USDC**. Without a referrer, the burn reserve still receives **0.02 USDC** and the treasury keeps **0.18 USDC**. If the vault cannot accept a reward, the treasury sets it aside for later credit. Only rewards credited to the vault count toward the claim minimum.
 
 ### Build notes
 
